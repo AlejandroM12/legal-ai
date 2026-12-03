@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { api, clearToken, getToken } from "@/lib/api";
+import { api, logout } from "@/lib/api";
 
 const links = [
   { href: "/workspace", label: "Espacio" },
@@ -21,17 +21,12 @@ export function Shell({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!getToken()) {
-      router.replace("/login");
-      return;
-    }
     api<{ email: string }>("/auth/me")
       .then((user) => {
         setEmail(user.email);
         setReady(true);
       })
       .catch(() => {
-        clearToken();
         router.replace("/login");
       });
   }, [router]);
@@ -62,8 +57,8 @@ export function Shell({ children }: { children: ReactNode }) {
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={() => {
-              clearToken();
+            onClick={async () => {
+              await logout();
               router.push("/");
             }}
           >

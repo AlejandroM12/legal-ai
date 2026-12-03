@@ -108,6 +108,34 @@ test("sin sesión, el espacio de trabajo redirige al login", async ({ page }) =>
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test("la sesión vive en cookies HttpOnly, se renueva sola y se cierra de verdad", async ({ page, context }) => {
+  await register(page, "session");
+
+  // Nada de credenciales al alcance de JavaScript.
+  const exposed = await page.evaluate(() => ({
+    storage: JSON.stringify({ ...localStorage, ...sessionStorage }),
+    cookie: document.cookie,
+  }));
+  expect(exposed.storage).not.toMatch(/eyJ|token/i);
+  expect(exposed.cookie).not.toMatch(/la_access|la_refresh/);
+  const cookies = await context.cookies();
+  expect(cookies.find((c) => c.name === "la_access")?.httpOnly).toBe(true);
+  expect(cookies.find((c) => c.name === "la_refresh")?.httpOnly).toBe(true);
+
+  // El acceso vence: la web renueva con el token de renovación y no pide iniciar sesión.
+  await context.clearCookies({ name: "la_access" });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Subí tu primer documento" })).toBeVisible();
+  expect((await context.cookies()).some((c) => c.name === "la_access")).toBe(true);
+
+  // Cerrar sesión borra las cookies (la revocación en el servidor se prueba en la API).
+  await page.getByRole("button", { name: "Salir" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect((await context.cookies()).some((c) => c.name === "la_refresh")).toBe(false);
+  await page.goto("/workspace");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
 test("la biblioteca permite renombrar y eliminar con confirmación", async ({ page }) => {
   await register(page, "library");
   await loadDemo(page);

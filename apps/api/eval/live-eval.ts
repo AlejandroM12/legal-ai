@@ -211,6 +211,7 @@ async function register(prefix: string) {
   const result = await http<{ accessToken: string }>('/auth/register', {
     method: 'POST',
     body,
+    headers: { 'x-auth-mode': 'bearer' },
   });
   return result.accessToken;
 }

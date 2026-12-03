@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { api, setToken } from "@/lib/api";
+import { api } from "@/lib/api";
 import { PublicHeader } from "@/components/public-header";
 
 interface AuthScreenProps {
@@ -35,14 +35,13 @@ export function AuthScreen({
     setPending(true);
     const form = new FormData(event.currentTarget);
     try {
-      const result = await api<{ accessToken: string }>(endpoint, {
+      await api(endpoint, {
         method: "POST",
         body: JSON.stringify({
           email: form.get("email"),
           password: form.get("password"),
         }),
       });
-      setToken(result.accessToken);
       router.push("/workspace");
     } catch (caught) {
       setError((caught as Error).message);

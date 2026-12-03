@@ -4,7 +4,8 @@
  * vectorial, citas verificadas, streaming, análisis, validación de PDF y
  * reindexación atómica. Necesita DATABASE_URL (docker compose up postgres).
  */
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { execFileSync } from 'child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -15,7 +16,7 @@ import { App } from 'supertest/types';
 import { EMBEDDING_PROVIDER } from '../src/ai/ai.tokens';
 import { embedText } from '../src/ai/hash-embedding';
 import { AppModule } from '../src/app.module';
-import { HttpExceptionFilter } from '../src/common/http-exception.filter';
+import { configureApp } from '../src/app.setup';
 import { PageText } from '../src/ingestion/chunker';
 import { PDF_PARSER } from '../src/ingestion/pdf-parser';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -80,6 +81,7 @@ describe('API', () => {
     emails.push(email);
     const res = await request(app.getHttpServer())
       .post('/auth/register')
+      .set('x-auth-mode', 'bearer')
       .send({ email, password: 'Secreto-123' })
       .expect(201);
     const body = res.body as { accessToken: string; user: { id: string } };
@@ -138,10 +140,7 @@ describe('API', () => {
       .useValue(embeddings)
       .compile();
     app = module.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, transform: true }),
-    );
-    app.useGlobalFilters(new HttpExceptionFilter());
+    configureApp(app);
     await app.init();
     prisma = app.get(PrismaService);
   }, 60_000);
@@ -792,6 +791,139 @@ describe('API', () => {
         vectorStore: true,
         ollama: true,
       });
+    });
+  });
+
+  describe('sesión por cookie', () => {
+    type Jar = Record<string, string>;
+    const parse = (res: request.Response) => {
+      const raw = (res.headers['set-cookie'] ?? []) as unknown as string[];
+      const jar: Jar = {};
+      for (const line of raw) {
+        const [pair] = line.split(';');
+        const index = pair.indexOf('=');
+        jar[pair.slice(0, index)] = pair.slice(index + 1);
+      }
+      return { raw, jar };
+    };
+    const cookieHeader = (jar: Jar, names: string[]) =>
+      names.map((name) => `${name}=${jar[name]}`).join('; ');
+
+    async function browserSignup() {
+      const email = `e2e-cookie-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+      emails.push(email);
+      const res = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email, password: 'Secreto-123' })
+        .expect(201);
+      return { res, ...parse(res), email };
+    }
+
+    it('entrega la sesión solo en cookies y no en el cuerpo', async () => {
+      const { res, raw } = await browserSignup();
+      expect(JSON.stringify(res.body)).not.toMatch(/accessToken|eyJ/);
+      const access = raw.find((c) => c.startsWith('la_access=')) as string;
+      const refresh = raw.find((c) => c.startsWith('la_refresh=')) as string;
+      const csrf = raw.find((c) => c.startsWith('la_csrf=')) as string;
+      expect(access).toMatch(/HttpOnly/i);
+      expect(access).toMatch(/SameSite=Lax/i);
+      expect(refresh).toMatch(/HttpOnly/i);
+      expect(refresh).toMatch(/Path=\/auth/);
+      expect(csrf).not.toMatch(/HttpOnly/i);
+    });
+
+    it('autentica por cookie y exige el token CSRF solo al escribir', async () => {
+      const { jar } = await browserSignup();
+      const cookies = cookieHeader(jar, ['la_access', 'la_csrf']);
+      await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('cookie', cookies)
+        .expect(200);
+      await request(app.getHttpServer())
+        .post('/workspaces')
+        .set('cookie', cookies)
+        .send({ name: 'Sin token' })
+        .expect(403);
+      await request(app.getHttpServer())
+        .post('/workspaces')
+        .set('cookie', cookies)
+        .set('x-csrf-token', 'otro-valor')
+        .send({ name: 'Token ajeno' })
+        .expect(403);
+      await request(app.getHttpServer())
+        .post('/workspaces')
+        .set('cookie', cookies)
+        .set('x-csrf-token', jar.la_csrf)
+        .send({ name: 'Con token' })
+        .expect(201);
+    });
+
+    it('rechaza escrituras desde un origen no permitido aunque el token coincida', async () => {
+      const { jar } = await browserSignup();
+      await request(app.getHttpServer())
+        .post('/workspaces')
+        .set('cookie', cookieHeader(jar, ['la_access', 'la_csrf']))
+        .set('x-csrf-token', jar.la_csrf)
+        .set('origin', 'http://sitio-malicioso.example')
+        .send({ name: 'Cross-site' })
+        .expect(403);
+    });
+
+    it('rechaza un token de acceso vencido', async () => {
+      const { res } = await browserSignup();
+      const user = (res.body as { user: { id: string; email: string } }).user;
+      const expired = app
+        .get(JwtService)
+        .sign({ sub: user.id, email: user.email }, { expiresIn: '-10s' });
+      await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('cookie', `la_access=${expired}`)
+        .expect(401);
+    });
+
+    it('rota el token de renovación y cierra la familia si se reutiliza uno usado', async () => {
+      const { jar } = await browserSignup();
+      const csrf = jar.la_csrf;
+      const first = await request(app.getHttpServer())
+        .post('/auth/refresh')
+        .set('cookie', cookieHeader(jar, ['la_refresh', 'la_csrf']))
+        .set('x-csrf-token', csrf)
+        .expect(200);
+      const rotated = parse(first).jar;
+      expect(rotated.la_refresh).not.toBe(jar.la_refresh);
+      await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('cookie', `la_access=${rotated.la_access}`)
+        .expect(200);
+
+      // El token anterior ya se usó: reutilizarlo es señal de robo.
+      await request(app.getHttpServer())
+        .post('/auth/refresh')
+        .set('cookie', cookieHeader(jar, ['la_refresh', 'la_csrf']))
+        .set('x-csrf-token', csrf)
+        .expect(401);
+      // ...y deja inservible también el token nuevo.
+      await request(app.getHttpServer())
+        .post('/auth/refresh')
+        .set('cookie', cookieHeader(rotated, ['la_refresh', 'la_csrf']))
+        .set('x-csrf-token', rotated.la_csrf)
+        .expect(401);
+    });
+
+    it('cierra la sesión: la renovación deja de funcionar y se borran las cookies', async () => {
+      const { jar } = await browserSignup();
+      const cookies = cookieHeader(jar, ['la_access', 'la_refresh', 'la_csrf']);
+      const out = await request(app.getHttpServer())
+        .post('/auth/logout')
+        .set('cookie', cookies)
+        .set('x-csrf-token', jar.la_csrf)
+        .expect(204);
+      expect(parse(out).raw.join(' ')).toMatch(/la_refresh=;/);
+      await request(app.getHttpServer())
+        .post('/auth/refresh')
+        .set('cookie', cookieHeader(jar, ['la_refresh', 'la_csrf']))
+        .set('x-csrf-token', jar.la_csrf)
+        .expect(401);
     });
   });
 
