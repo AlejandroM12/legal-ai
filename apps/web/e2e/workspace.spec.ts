@@ -10,6 +10,21 @@ async function register(page: Page, label: string) {
   return email;
 }
 
+/** Texto de la capa del PDF que queda debajo de las marcas de cierto tipo. */
+async function textUnderMarks(page: Page, kind: string) {
+  return page.evaluate((markKind) => {
+    const marks = [...document.querySelectorAll(`[data-mark="${markKind}"]`)].map((node) => node.getBoundingClientRect());
+    const spans = [...document.querySelectorAll(".textLayer > span")] as HTMLElement[];
+    return spans
+      .filter((span) => {
+        const box = span.getBoundingClientRect();
+        return marks.some((m) => box.left < m.right && box.right > m.left && box.top < m.bottom && box.bottom > m.top);
+      })
+      .map((span) => span.textContent)
+      .join(" ");
+  }, kind);
+}
+
 async function loadDemo(page: Page) {
   await page.getByRole("button", { name: "Cargar documentos de ejemplo" }).click();
   // Los tres documentos quedan indexados (tarda un par de segundos con IA simulada).
@@ -36,18 +51,22 @@ test("flujo completo: subir, preguntar, ver la cita resaltada en su página", as
   await page.getByRole("button", { name: "Ver en el documento" }).first().click();
   const viewer = page.getByRole("complementary", { name: "Documento y fuentes" });
   await expect(viewer).toBeVisible();
-  await expect(viewer.getByRole("tab", { name: "Texto indexado" })).toHaveAttribute("aria-selected", "true");
-  await expect(viewer.locator("mark")).toContainText("800.000");
+  // La cita abre el PDF original, en su página, con el fragmento marcado.
+  await expect(viewer.getByRole("tab", { name: "PDF" })).toHaveAttribute("aria-selected", "true");
   await expect(viewer.getByRole("spinbutton", { name: "Página" })).toHaveValue("2");
+  await expect(viewer.locator('[data-mark="cite"]').first()).toBeVisible({ timeout: 30_000 });
+  await expect(viewer.getByRole("img", { name: "Página 2 del documento" })).toBeVisible();
+  expect(await textUnderMarks(page, "cite")).toContain("800.000");
+
+  // El texto indexado muestra la misma cita resaltada.
+  await viewer.getByRole("tab", { name: "Texto indexado" }).click();
+  await expect(viewer.locator("mark")).toContainText("800.000");
 
   // Navegar entre páginas sin perder la conversación.
   await viewer.getByRole("button", { name: "Página siguiente" }).click();
   await expect(viewer.getByRole("spinbutton", { name: "Página" })).toHaveValue("3");
   await expect(viewer.locator("mark")).toHaveCount(0);
   await expect(page.getByText("¿Cuál es el alquiler mensual?").first()).toBeVisible();
-
-  await viewer.getByRole("tab", { name: "PDF" }).click();
-  await expect(viewer.locator("iframe")).toBeVisible();
 });
 
 test("se abstiene cuando el documento no lo dice", async ({ page }) => {

@@ -614,3 +614,64 @@ mark {
     display: none !important;
   }
 }
+
+/* Visor PDF (pdf.js): imagen de la página + capa de texto + marcas propias. */
+.pdf-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface-2, var(--bg));
+  padding: 0.75rem;
+}
+
+.pdf-page-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.pdf-page {
+  position: relative;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+
+.pdf-page canvas {
+  display: block;
+}
+
+.pdf-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pdf-mark {
+  position: absolute;
+  mix-blend-mode: multiply;
+  border-radius: 2px;
+}
+
+.pdf-mark-cite {
+  background: rgb(255 214 0 / 0.55);
+  outline: 1px solid rgb(176 140 0 / 0.8);
+}
+
+.pdf-mark-hit {
+  background: rgb(80 160 255 / 0.35);
+}
+
+.pdf-mark-active {
+  background: rgb(255 140 0 / 0.55);
+  outline: 1px solid rgb(200 90 0 / 0.9);
+}
+
+/* Visor ampliado: ocupa toda la ventana hasta que se lo reduce (o Esc). */
+.viewer[data-expanded="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  width: 100%;
+  max-width: none;
+  border-left: none;
+}

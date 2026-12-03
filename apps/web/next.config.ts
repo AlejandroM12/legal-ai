@@ -15,6 +15,7 @@ const csp = [
   "img-src 'self' data: blob:",
   "font-src 'self'",
   `connect-src 'self' ${apiUrl}${isProduction ? "" : " ws: wss:"}`,
+  "worker-src 'self' blob:",
   "frame-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

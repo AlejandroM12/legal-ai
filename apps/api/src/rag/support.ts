@@ -126,7 +126,7 @@ export function assessSupport(input: SupportInput): SupportReport {
     ...(
       input.answer.match(/\p{Lu}\p{L}{2,}(?:\s+\p{Lu}\p{L}{2,})+/gu) ?? []
     ).flatMap((name) => name.split(/\s+/)),
-    ...(input.answer.match(/(?<![.!?]\s)(?<!^)\p{Lu}\p{L}{3,}/gu) ?? []),
+    ...(input.answer.match(/(?<![.!?]\s)(?<!^)\b\p{Lu}\p{L}{3,}/gu) ?? []),
   ].map(plain);
   const names = [...new Set(candidates)].filter(
     (name) =>

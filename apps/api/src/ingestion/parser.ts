@@ -1,10 +1,12 @@
 import { dirname, join } from 'path';
 import { PageText } from './chunker';
 import { readPageImage } from './ocr';
+import { readingOrder } from './reading-order';
 
 const MIN_TEXT_CHARS = 40;
+// "5", "Página 5", "Pág. 5 de 20", "5/20", "- 5 -", "[5]", "Folio 5".
 const PAGE_NUMBER_LINE =
-  /^(?:p[aá]g(?:ina)?\.?\s*(\d{1,4})|(\d{1,3}))(?:\s*(?:de|\/)\s*\d{1,4})?$/i;
+  /^[-–—[(]?\s*(?:(?:p[aá]g(?:ina)?|folio|foja|fs)\.?\s*(\d{1,4})|(\d{1,3}))(?:\s*(?:de|\/)\s*\d{1,4})?\s*[-–—\])]?$/i;
 
 export interface ParseOptions {
   /** Páginas máximas que se aceptan; más allá falla con un mensaje claro. */
@@ -17,6 +19,7 @@ interface TextItem {
   str: string;
   hasEOL?: boolean;
   transform?: number[];
+  width?: number;
 }
 
 function standardFontsUrl() {
@@ -25,10 +28,10 @@ function standardFontsUrl() {
 }
 
 /** Une los fragmentos de texto conservando los saltos de línea del PDF. */
-export function joinItems(items: unknown[]): string {
+export function joinItems(items: unknown[], pageWidth = 0): string {
   let out = '';
   let lastY: number | null = null;
-  for (const raw of items) {
+  for (const raw of orderedItems(items, pageWidth)) {
     const item = raw as Partial<TextItem>;
     if (typeof item.str !== 'string') continue;
     const y = item.transform?.[5];
@@ -45,6 +48,24 @@ export function joinItems(items: unknown[]): string {
     }
   }
   return tidy(out);
+}
+
+/** Reordena los fragmentos si la página tiene dos columnas (ver reading-order.ts). */
+function orderedItems(items: unknown[], pageWidth: number): unknown[] {
+  if (pageWidth <= 0) return items;
+  const texts = items.filter(
+    (raw) => typeof (raw as Partial<TextItem>).str === 'string',
+  ) as TextItem[];
+  const order = readingOrder(
+    texts.map((item) => ({
+      text: item.str,
+      x: item.transform?.[4] ?? 0,
+      y: item.transform?.[5] ?? 0,
+      width: item.width ?? 0,
+    })),
+    pageWidth,
+  );
+  return order.map((index) => texts[index]);
 }
 
 /** Colapsa espacios dentro de cada línea y quita líneas vacías repetidas. */
@@ -136,7 +157,10 @@ export async function parsePdf(
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
     const page = await document.getPage(pageNumber);
     const content = await page.getTextContent();
-    const extracted = joinItems(content.items);
+    // Las páginas giradas no se reordenan: sus coordenadas están rotadas.
+    const width =
+      page.rotate % 180 === 0 ? page.getViewport({ scale: 1 }).width : 0;
+    const extracted = joinItems(content.items, width);
     let text = extracted;
     let ocr = false;
     if (extracted.length < MIN_TEXT_CHARS && ocrDone < maxOcr) {

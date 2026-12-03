@@ -82,6 +82,14 @@ describe('assessSupport', () => {
     expect(text).toMatch(/marzo/);
   });
 
+  it('avisa de un nombre suelto a mitad de oración que las citas no contienen', () => {
+    const report = check(
+      'Según lo pactado, el pago le corresponde a Gonzalez cada mes.',
+      'El precio mensual es de $800.000.',
+    );
+    expect(report.warnings.join(' ')).toMatch(/gonzalez/);
+  });
+
   it('avisa de cifras distintas entre documentos citados', () => {
     const report = assessSupport({
       question: '¿Cuál es el precio?',

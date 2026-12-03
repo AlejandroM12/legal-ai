@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
-import { api, apiObjectUrl } from "@/lib/api";
+import { PdfView } from "@/components/workspace/pdf-view";
+import { api } from "@/lib/api";
 import { Citation, PageRecord } from "@/lib/types";
 
 export interface ViewerTarget {
@@ -23,34 +24,18 @@ interface ViewerProps {
   onClose: () => void;
 }
 
-/** Visor del PDF original y del texto indexado de la página, con la cita resaltada. */
+/** Visor del PDF original y del texto indexado de la página, con la cita marcada. */
 export function Viewer({ target, tab, onTab, onPage, onClose }: ViewerProps) {
-  const [pdf, setPdf] = useState<{ documentId: string; url: string } | null>(null);
-  const [pdfError, setPdfError] = useState("");
   const [pageData, setPageData] = useState<{ key: string; page: PageRecord } | null>(null);
   const [textError, setTextError] = useState("");
-  const { documentId, page, pageCount } = target;
+  const [expanded, setExpanded] = useState(false);
+  const [counted, setCounted] = useState<{ documentId: string; count: number } | null>(null);
+  const { documentId, page } = target;
+  const last = (counted?.documentId === documentId ? counted.count : null) ?? target.pageCount ?? undefined;
+
+  const onPageCount = useCallback((count: number) => setCounted({ documentId, count }), [documentId]);
 
   useEffect(() => {
-    let revoke: string | null = null;
-    let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reinicia el visor al cambiar de documento
-    setPdfError("");
-    apiObjectUrl(`/documents/${documentId}/file`)
-      .then((url) => {
-        if (cancelled) return URL.revokeObjectURL(url);
-        revoke = url;
-        setPdf({ documentId, url });
-      })
-      .catch((caught) => !cancelled && setPdfError((caught as Error).message));
-    return () => {
-      cancelled = true;
-      if (revoke) URL.revokeObjectURL(revoke);
-    };
-  }, [documentId]);
-
-  useEffect(() => {
-    if (tab !== "text") return;
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga la página pedida
     setTextError("");
@@ -60,18 +45,33 @@ export function Viewer({ target, tab, onTab, onPage, onClose }: ViewerProps) {
     return () => {
       cancelled = true;
     };
-  }, [tab, documentId, page]);
+  }, [documentId, page]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const close = (event: KeyboardEvent) => event.key === "Escape" && setExpanded(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [expanded]);
 
   const loaded = pageData?.key === `${documentId}:${page}` ? pageData.page : null;
   const quote = target.citation && target.citation.page === page ? target.citation : null;
-  const last = pageCount ?? undefined;
 
   return (
-    <aside className="viewer" aria-label="Documento y fuentes">
+    <aside className="viewer" data-expanded={expanded ? "true" : undefined} aria-label="Documento y fuentes">
       <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-2">
         <p className="truncate-1 min-w-0 flex-1 text-sm font-medium" title={target.filename}>
           {target.filename}
         </p>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => setExpanded((value) => !value)}
+          aria-label={expanded ? "Reducir el visor" : "Ampliar el visor"}
+          aria-pressed={expanded}
+        >
+          <Icon name={expanded ? "shrink" : "expand"} />
+        </button>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar el visor">
           <Icon name="x" />
         </button>
@@ -112,20 +112,7 @@ export function Viewer({ target, tab, onTab, onPage, onClose }: ViewerProps) {
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
         {tab === "pdf" ? (
-          pdfError ? (
-            <p className="notice notice-danger m-3" role="alert">
-              {pdfError}
-            </p>
-          ) : pdf && pdf.documentId === documentId ? (
-            <iframe
-              key={`${documentId}-${page}`}
-              title={`${target.filename}, página ${page}`}
-              src={`${pdf.url}#page=${page}&view=FitH&navpanes=0`}
-              className="h-full w-full flex-1 border-0 bg-white"
-            />
-          ) : (
-            <p className="muted p-3 text-sm">Cargando el PDF…</p>
-          )
+          <PdfView documentId={documentId} page={page} onPage={onPage} onPageCount={onPageCount} quote={quote?.quote ?? null} />
         ) : (
           <div className="scroll flex-1 p-4">
             {textError ? (
@@ -148,11 +135,6 @@ export function Viewer({ target, tab, onTab, onPage, onClose }: ViewerProps) {
           </div>
         )}
       </div>
-      {quote && tab === "text" ? (
-        <p className="muted border-t border-[var(--line)] px-3 py-2 text-xs">
-          La cita está resaltada. Para verla en su página original, abrí la pestaña <strong>PDF</strong>.
-        </p>
-      ) : null}
     </aside>
   );
 }

@@ -140,7 +140,7 @@ export function Workspace() {
   const openViewer = useCallback(
     (document: Pick<DocumentRecord, "id" | "filename" | "pageCount">, page: number, citation?: Citation) => {
       setViewer({ documentId: document.id, filename: document.filename, page, pageCount: document.pageCount, citation });
-      setTab(citation ? "text" : "pdf");
+      setTab("pdf");
     },
     [],
   );

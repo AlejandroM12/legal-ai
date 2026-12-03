@@ -18,11 +18,12 @@ function parse(
   name: string,
   options: object = {},
   env: Record<string, string> = {},
+  dir = join(root, 'eval', 'fixtures'),
 ) {
   const script = [
     "require('ts-node/register/transpile-only');",
     "const { parsePdf } = require('./src/ingestion/parser');",
-    `const file = ${JSON.stringify(join(root, 'eval', 'fixtures', name))};`,
+    `const file = ${JSON.stringify(join(dir, name))};`,
     `parsePdf(require('fs').readFileSync(file), ${JSON.stringify(options)})`,
     '  .then((pages) => console.log(JSON.stringify({ pages })))',
     '  .catch((error) => console.log(JSON.stringify({ error: error.message })))',
@@ -79,8 +80,41 @@ describe('parsePdf', () => {
   });
 });
 
+describe('diseños difíciles', () => {
+  const layout = join(root, '..', 'web', 'e2e', 'fixtures');
+  const nl = String.fromCharCode(10);
+
+  it('lee las columnas una después de la otra aunque el archivo las entrelace', () => {
+    const { pages } = parse('dos-columnas-entrelazadas.pdf', {}, {}, layout);
+    const text = (pages?.[0].text ?? '').split(nl).join(' ');
+    expect(text).toContain(
+      'El deposito de garantia equivale a dos meses de alquiler y se restituye al finalizar',
+    );
+    expect(text).toContain(
+      'brindara el servicio de limpieza de las oficinas con una frecuencia semanal',
+    );
+  });
+
+  it('deja una tabla leída fila por fila', () => {
+    const { pages } = parse('tabla-honorarios.pdf', {}, {}, layout);
+    const lines = (pages?.[0].text ?? '').split(nl);
+    expect(lines).toContain(
+      'Honorarios de escritura $450.000 10 de abril de 2026',
+    );
+  });
+
+  it('detecta la numeración impresa "- 8 -" y la distingue de la física', () => {
+    const { pages } = parse('numeracion-impresa.pdf', {}, {}, layout);
+    expect(pages?.map((page) => page.label)).toEqual([null, '7', '8', '9']);
+  });
+});
+
 describe('extractPageLabel', () => {
   it.each([
+    ['texto\n- 8 -', '8'],
+    ['texto\n– 12 –', '12'],
+    ['texto\n[4]', '4'],
+    ['texto\nFolio 15', '15'],
     ['texto\nPágina 5 de 20', '5'],
     ['texto\n12', '12'],
     ['7\ntexto de la página', '7'],

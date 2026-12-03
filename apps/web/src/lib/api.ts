@@ -76,6 +76,13 @@ export async function apiObjectUrl(path: string): Promise<string> {
   return URL.createObjectURL(await response.blob());
 }
 
+/** Descarga un archivo autenticado como bytes (para abrirlo con pdf.js). */
+export async function apiBytes(path: string): Promise<Uint8Array> {
+  const response = await send(path, {}, new Headers());
+  if (!response.ok) throw await failure(response);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
 export async function logout() {
   await fetch(`${API_URL}/auth/logout`, {
     method: "POST",

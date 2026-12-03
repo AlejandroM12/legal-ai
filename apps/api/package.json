@@ -14,7 +14,7 @@
     "prisma:generate": "prisma generate",
     "ocr:setup": "node scripts/setup-ocr.mjs",
     "eval:live": "ts-node eval/live-eval.ts",
-    "eval:fixtures": "ts-node eval/make-fixtures.ts",
+    "eval:fixtures": "ts-node eval/make-fixtures.ts && ts-node eval/make-layout-fixtures.ts",
     "prisma:migrate": "node --env-file=../../.env ../../node_modules/prisma/build/index.js migrate dev",
     "prisma:deploy": "node --env-file=../../.env ../../node_modules/prisma/build/index.js migrate deploy",
     "start:debug": "nest start --debug --watch",
