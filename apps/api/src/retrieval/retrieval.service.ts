@@ -33,8 +33,9 @@ export class RetrievalService {
     query: string,
     filter: VectorFilter,
     signal?: AbortSignal,
+    limitOverride?: number,
   ): Promise<SearchResult> {
-    const limit = Number(this.config.get('TOP_K') ?? 6);
+    const limit = limitOverride ?? Number(this.config.get('TOP_K') ?? 6);
     const candidates = limit * 3;
     const threshold = Number(this.config.get('SIMILARITY_THRESHOLD') ?? 0.25);
 

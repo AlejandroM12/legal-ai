@@ -13,7 +13,9 @@ describe('resolveStoredFile', () => {
     const expected = join(dir, 'user-1', 'a.pdf');
     expect(resolveStoredFile('/data/storage/user-1/a.pdf', dir)).toBe(expected);
     expect(resolveStoredFile('storage\\user-1\\a.pdf', dir)).toBe(expected);
-    expect(resolveStoredFile(String.raw`C:\old\user-1\a.pdf`, dir)).toBe(expected);
+    expect(resolveStoredFile(String.raw`C:\old\user-1\a.pdf`, dir)).toBe(
+      expected,
+    );
   });
 
   it('conserva la ruta guardada si no está en el directorio actual', () => {

@@ -1,3 +1,4 @@
+import { indexSignature } from '../ingestion/context';
 import { resolveStoredFile } from '../common/stored-file';
 import {
   BadRequestException,
@@ -219,7 +220,11 @@ export class DocumentsService {
           : {
               OR: [
                 { embeddingModel: null },
-                { embeddingModel: { not: this.embeddings.signature } },
+                {
+                  embeddingModel: {
+                    not: indexSignature(this.embeddings.signature),
+                  },
+                },
               ],
             }),
       },
@@ -279,7 +284,7 @@ export class DocumentsService {
       // El índice se hizo con otro modelo: conviene reindexar.
       stale:
         document.status === 'PROCESSED' &&
-        document.embeddingModel !== this.embeddings.signature,
+        document.embeddingModel !== indexSignature(this.embeddings.signature),
     };
   }
 }

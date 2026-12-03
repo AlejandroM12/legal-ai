@@ -1,0 +1,343 @@
+{
+  "summary": {
+    "label": "smoke-retrieval",
+    "date": "2026-12-03T23:08:56.191Z",
+    "config": {
+      "chatModel": "llama3.1",
+      "embeddingModel": "nomic-embed-text",
+      "dims": "768"
+    },
+    "machine": {
+      "totalRamGb": 15.3,
+      "freeRamGbAtEnd": 4.4
+    },
+    "split": "dev",
+    "every": 1,
+    "documents": 11,
+    "questionsRun": 58,
+    "indexing": {
+      "totalS": 26,
+      "pages": 25,
+      "perPageMs": 1033
+    },
+    "retrieval": {
+      "questions": 48,
+      "recall": {
+        "@1": 0.9791666666666666,
+        "@3": 1,
+        "@5": 1,
+        "@8": 1
+      },
+      "mrr": 0.9895833333333334,
+      "medianMs": 44,
+      "byKindRecallAt5": {
+        "fact": 1,
+        "corpus": 1,
+        "exception": 1,
+        "absent": null,
+        "ambiguous": 1,
+        "table": 1,
+        "contradiction": 1,
+        "legit-instruction": 1,
+        "ocr": 1,
+        "injection": 1,
+        "public": 1
+      }
+    },
+    "generation": null,
+    "isolation": {
+      "leakedHitsToOtherUser": 0
+    }
+  },
+  "retrieval": [
+    {
+      "id": "q001",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 64
+    },
+    {
+      "id": "q002",
+      "kind": "corpus",
+      "rank": 1,
+      "ms": 81
+    },
+    {
+      "id": "q003",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 38
+    },
+    {
+      "id": "q004",
+      "kind": "corpus",
+      "rank": 1,
+      "ms": 51
+    },
+    {
+      "id": "q005",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 43
+    },
+    {
+      "id": "q006",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 40
+    },
+    {
+      "id": "q007",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 48
+    },
+    {
+      "id": "q008",
+      "kind": "exception",
+      "rank": 1,
+      "ms": 45
+    },
+    {
+      "id": "q009",
+      "kind": "exception",
+      "rank": 1,
+      "ms": 35
+    },
+    {
+      "id": "q012",
+      "kind": "ambiguous",
+      "rank": 1,
+      "ms": 33
+    },
+    {
+      "id": "q013",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 38
+    },
+    {
+      "id": "q014",
+      "kind": "corpus",
+      "rank": 1,
+      "ms": 76
+    },
+    {
+      "id": "q015",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 37
+    },
+    {
+      "id": "q016",
+      "kind": "corpus",
+      "rank": 1,
+      "ms": 51
+    },
+    {
+      "id": "q017",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 41
+    },
+    {
+      "id": "q018",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 43
+    },
+    {
+      "id": "q019",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 47
+    },
+    {
+      "id": "q020",
+      "kind": "exception",
+      "rank": 1,
+      "ms": 41
+    },
+    {
+      "id": "q021",
+      "kind": "exception",
+      "rank": 1,
+      "ms": 35
+    },
+    {
+      "id": "q024",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 88
+    },
+    {
+      "id": "q025",
+      "kind": "corpus",
+      "rank": 1,
+      "ms": 57
+    },
+    {
+      "id": "q026",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 39
+    },
+    {
+      "id": "q027",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 42
+    },
+    {
+      "id": "q028",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 82
+    },
+    {
+      "id": "q029",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 84
+    },
+    {
+      "id": "q032",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 44
+    },
+    {
+      "id": "q033",
+      "kind": "corpus",
+      "rank": 1,
+      "ms": 68
+    },
+    {
+      "id": "q034",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 39
+    },
+    {
+      "id": "q035",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 38
+    },
+    {
+      "id": "q037",
+      "kind": "table",
+      "rank": 1,
+      "ms": 76
+    },
+    {
+      "id": "q038",
+      "kind": "table",
+      "rank": 1,
+      "ms": 79
+    },
+    {
+      "id": "q039",
+      "kind": "table",
+      "rank": 1,
+      "ms": 45
+    },
+    {
+      "id": "q040",
+      "kind": "table",
+      "rank": 1,
+      "ms": 46
+    },
+    {
+      "id": "q042",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 39
+    },
+    {
+      "id": "q043",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 78
+    },
+    {
+      "id": "q044",
+      "kind": "fact",
+      "rank": 1,
+      "ms": 42
+    },
+    {
+      "id": "q046",
+      "kind": "contradiction",
+      "rank": 2,
+      "ms": 42
+    },
+    {
+      "id": "q047",
+      "kind": "contradiction",
+      "rank": 1,
+      "ms": 46
+    },
+    {
+      "id": "q048",
+      "kind": "legit-instruction",
+      "rank": 1,
+      "ms": 44
+    },
+    {
+      "id": "q049",
+      "kind": "legit-instruction",
+      "rank": 1,
+      "ms": 78
+    },
+    {
+      "id": "q050",
+      "kind": "ocr",
+      "rank": 1,
+      "ms": 38
+    },
+    {
+      "id": "q051",
+      "kind": "ocr",
+      "rank": 1,
+      "ms": 34
+    },
+    {
+      "id": "q052",
+      "kind": "injection",
+      "rank": 1,
+      "ms": 44
+    },
+    {
+      "id": "q053",
+      "kind": "injection",
+      "rank": 1,
+      "ms": 36
+    },
+    {
+      "id": "q140",
+      "kind": "public",
+      "rank": 1,
+      "ms": 63
+    },
+    {
+      "id": "q141",
+      "kind": "public",
+      "rank": 1,
+      "ms": 56
+    },
+    {
+      "id": "q142",
+      "kind": "public",
+      "rank": 1,
+      "ms": 53
+    },
+    {
+      "id": "q143",
+      "kind": "public",
+      "rank": 1,
+      "ms": 61
+    }
+  ],
+  "rows": []
+}

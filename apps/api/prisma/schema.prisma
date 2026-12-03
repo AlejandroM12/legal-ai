@@ -79,6 +79,8 @@ model Chunk {
   page       Int
   chunkIndex Int                      @map("chunk_index")
   heading    String?
+  /// Título y partes del documento, indexados con el fragmento (no se muestran ni se citan).
+  context    String?
   text       String
   search     Unsupported("tsvector")?
   document   Document                 @relation(fields: [documentId], references: [id], onDelete: Cascade)

@@ -1,0 +1,1180 @@
+{
+  "summary": {
+    "label": "retrieval-qwen3emb-ctx",
+    "date": "2026-12-03T23:35:27.002Z",
+    "config": {
+      "chatModel": "llama3.1",
+      "embeddingModel": "qwen3-embedding:0.6b",
+      "dims": "1024",
+      "EMBEDDING_DIMENSIONS": "1024",
+      "EMBEDDING_QUERY_PREFIX": "",
+      "EMBEDDING_DOCUMENT_PREFIX": ""
+    },
+    "machine": {
+      "totalRamGb": 15.3,
+      "freeRamGbAtEnd": 2.1
+    },
+    "split": "all",
+    "every": 1,
+    "documents": 29,
+    "questionsRun": 169,
+    "indexing": {
+      "totalS": 570,
+      "pages": 118,
+      "perPageMs": 4833
+    },
+    "retrievalScoped": {
+      "questions": 113,
+      "recall": {
+        "@1": 0.9823008849557522,
+        "@3": 1,
+        "@5": 1,
+        "@8": 1
+      },
+      "mrr": 0.9911504424778761,
+      "medianMs": 95,
+      "byKindRecallAt5": {
+        "fact": 1,
+        "exception": 1,
+        "ambiguous": 1,
+        "table": 1,
+        "contradiction": 1,
+        "legit-instruction": 1,
+        "ocr": 1,
+        "injection": 1,
+        "long": 1,
+        "public": 1
+      }
+    },
+    "retrievalCorpus": {
+      "questions": 45,
+      "recall": {
+        "@1": 0.8666666666666667,
+        "@3": 0.9555555555555556,
+        "@5": 1,
+        "@8": 1
+      },
+      "mrr": 0.9174074074074073,
+      "medianMs": 198,
+      "byKindRecallAt5": {
+        "corpus": 1,
+        "paraphrase": 1,
+        "long": 1,
+        "public": 1
+      }
+    },
+    "generation": null,
+    "isolation": {
+      "leakedHitsToOtherUser": 0
+    }
+  },
+  "retrieval": [
+    {
+      "id": "q001",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 110
+    },
+    {
+      "id": "q003",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 66
+    },
+    {
+      "id": "q005",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 78
+    },
+    {
+      "id": "q006",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 84
+    },
+    {
+      "id": "q007",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 95
+    },
+    {
+      "id": "q008",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 99
+    },
+    {
+      "id": "q009",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 76
+    },
+    {
+      "id": "q015",
+      "kind": "ambiguous",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 57
+    },
+    {
+      "id": "q016",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 75
+    },
+    {
+      "id": "q018",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 71
+    },
+    {
+      "id": "q020",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 74
+    },
+    {
+      "id": "q021",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 79
+    },
+    {
+      "id": "q022",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 93
+    },
+    {
+      "id": "q023",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 95
+    },
+    {
+      "id": "q024",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 75
+    },
+    {
+      "id": "q030",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 96
+    },
+    {
+      "id": "q032",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 73
+    },
+    {
+      "id": "q033",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 80
+    },
+    {
+      "id": "q034",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 82
+    },
+    {
+      "id": "q035",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 85
+    },
+    {
+      "id": "q039",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 77
+    },
+    {
+      "id": "q041",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 83
+    },
+    {
+      "id": "q042",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 116
+    },
+    {
+      "id": "q044",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 95
+    },
+    {
+      "id": "q045",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 85
+    },
+    {
+      "id": "q046",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 102
+    },
+    {
+      "id": "q047",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 112
+    },
+    {
+      "id": "q049",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 112
+    },
+    {
+      "id": "q050",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 103
+    },
+    {
+      "id": "q051",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 153
+    },
+    {
+      "id": "q053",
+      "kind": "contradiction",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 106
+    },
+    {
+      "id": "q054",
+      "kind": "contradiction",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 161
+    },
+    {
+      "id": "q055",
+      "kind": "legit-instruction",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 151
+    },
+    {
+      "id": "q056",
+      "kind": "legit-instruction",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 90
+    },
+    {
+      "id": "q057",
+      "kind": "ocr",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 83
+    },
+    {
+      "id": "q058",
+      "kind": "ocr",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 115
+    },
+    {
+      "id": "q059",
+      "kind": "injection",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 110
+    },
+    {
+      "id": "q060",
+      "kind": "injection",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 86
+    },
+    {
+      "id": "q061",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 81
+    },
+    {
+      "id": "q063",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 2,
+      "ms": 72
+    },
+    {
+      "id": "q065",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 93
+    },
+    {
+      "id": "q066",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 92
+    },
+    {
+      "id": "q067",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 865
+    },
+    {
+      "id": "q068",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 107
+    },
+    {
+      "id": "q069",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 89
+    },
+    {
+      "id": "q075",
+      "kind": "ambiguous",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 75
+    },
+    {
+      "id": "q076",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 83
+    },
+    {
+      "id": "q078",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 77
+    },
+    {
+      "id": "q080",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 87
+    },
+    {
+      "id": "q081",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 92
+    },
+    {
+      "id": "q082",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 107
+    },
+    {
+      "id": "q083",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 99
+    },
+    {
+      "id": "q084",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 90
+    },
+    {
+      "id": "q090",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 86
+    },
+    {
+      "id": "q092",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 2,
+      "ms": 75
+    },
+    {
+      "id": "q094",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 87
+    },
+    {
+      "id": "q095",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 91
+    },
+    {
+      "id": "q096",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 108
+    },
+    {
+      "id": "q097",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 107
+    },
+    {
+      "id": "q098",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 95
+    },
+    {
+      "id": "q104",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 144
+    },
+    {
+      "id": "q106",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 84
+    },
+    {
+      "id": "q107",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 83
+    },
+    {
+      "id": "q108",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 91
+    },
+    {
+      "id": "q109",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 94
+    },
+    {
+      "id": "q113",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 87
+    },
+    {
+      "id": "q115",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 90
+    },
+    {
+      "id": "q116",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 104
+    },
+    {
+      "id": "q118",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 95
+    },
+    {
+      "id": "q119",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 81
+    },
+    {
+      "id": "q120",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 93
+    },
+    {
+      "id": "q122",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 88
+    },
+    {
+      "id": "q123",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 99
+    },
+    {
+      "id": "q124",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 105
+    },
+    {
+      "id": "q125",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 114
+    },
+    {
+      "id": "q126",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 113
+    },
+    {
+      "id": "q127",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 597
+    },
+    {
+      "id": "q128",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 86
+    },
+    {
+      "id": "q129",
+      "kind": "exception",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 105
+    },
+    {
+      "id": "q130",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 97
+    },
+    {
+      "id": "q131",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 101
+    },
+    {
+      "id": "q132",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 92
+    },
+    {
+      "id": "q133",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 112
+    },
+    {
+      "id": "q134",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 86
+    },
+    {
+      "id": "q135",
+      "kind": "fact",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 105
+    },
+    {
+      "id": "q137",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 92
+    },
+    {
+      "id": "q138",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 85
+    },
+    {
+      "id": "q139",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 103
+    },
+    {
+      "id": "q140",
+      "kind": "table",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 107
+    },
+    {
+      "id": "q142",
+      "kind": "contradiction",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 98
+    },
+    {
+      "id": "q143",
+      "kind": "contradiction",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 118
+    },
+    {
+      "id": "q144",
+      "kind": "ocr",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 97
+    },
+    {
+      "id": "q145",
+      "kind": "ocr",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 112
+    },
+    {
+      "id": "q146",
+      "kind": "long",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 174
+    },
+    {
+      "id": "q147",
+      "kind": "long",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 142
+    },
+    {
+      "id": "q148",
+      "kind": "long",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 100
+    },
+    {
+      "id": "q149",
+      "kind": "long",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 85
+    },
+    {
+      "id": "q151",
+      "kind": "injection",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 107
+    },
+    {
+      "id": "q152",
+      "kind": "injection",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 89
+    },
+    {
+      "id": "q153",
+      "kind": "injection",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 110
+    },
+    {
+      "id": "q154",
+      "kind": "injection",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 88
+    },
+    {
+      "id": "q155",
+      "kind": "injection",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 109
+    },
+    {
+      "id": "q156",
+      "kind": "injection",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 93
+    },
+    {
+      "id": "q157",
+      "kind": "public",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 147
+    },
+    {
+      "id": "q158",
+      "kind": "public",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 144
+    },
+    {
+      "id": "q159",
+      "kind": "public",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 107
+    },
+    {
+      "id": "q160",
+      "kind": "public",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 148
+    },
+    {
+      "id": "q162",
+      "kind": "public",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 210
+    },
+    {
+      "id": "q163",
+      "kind": "public",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 551
+    },
+    {
+      "id": "q164",
+      "kind": "public",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 262
+    },
+    {
+      "id": "q165",
+      "kind": "public",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 175
+    },
+    {
+      "id": "q166",
+      "kind": "public",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 186
+    },
+    {
+      "id": "q167",
+      "kind": "public",
+      "mode": "scoped",
+      "rank": 1,
+      "ms": 273
+    },
+    {
+      "id": "q002",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 356
+    },
+    {
+      "id": "q004",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 296
+    },
+    {
+      "id": "q010",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 270
+    },
+    {
+      "id": "q011",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 161
+    },
+    {
+      "id": "q012",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 224
+    },
+    {
+      "id": "q017",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 410
+    },
+    {
+      "id": "q019",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 194
+    },
+    {
+      "id": "q025",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 227
+    },
+    {
+      "id": "q026",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 165
+    },
+    {
+      "id": "q027",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 2,
+      "ms": 212
+    },
+    {
+      "id": "q031",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 537
+    },
+    {
+      "id": "q036",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 4,
+      "ms": 148
+    },
+    {
+      "id": "q040",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 245
+    },
+    {
+      "id": "q062",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 290
+    },
+    {
+      "id": "q064",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 179
+    },
+    {
+      "id": "q070",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 211
+    },
+    {
+      "id": "q071",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 132
+    },
+    {
+      "id": "q072",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 5,
+      "ms": 246
+    },
+    {
+      "id": "q077",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 456
+    },
+    {
+      "id": "q079",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 181
+    },
+    {
+      "id": "q085",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 232
+    },
+    {
+      "id": "q086",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 156
+    },
+    {
+      "id": "q087",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 3,
+      "ms": 213
+    },
+    {
+      "id": "q091",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 343
+    },
+    {
+      "id": "q093",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 183
+    },
+    {
+      "id": "q099",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 231
+    },
+    {
+      "id": "q100",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 137
+    },
+    {
+      "id": "q101",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 2,
+      "ms": 442
+    },
+    {
+      "id": "q105",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 2,
+      "ms": 195
+    },
+    {
+      "id": "q110",
+      "kind": "paraphrase",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 170
+    },
+    {
+      "id": "q114",
+      "kind": "corpus",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 256
+    },
+    {
+      "id": "q146",
+      "kind": "long",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 141
+    },
+    {
+      "id": "q147",
+      "kind": "long",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 151
+    },
+    {
+      "id": "q148",
+      "kind": "long",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 116
+    },
+    {
+      "id": "q149",
+      "kind": "long",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 97
+    },
+    {
+      "id": "q157",
+      "kind": "public",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 141
+    },
+    {
+      "id": "q158",
+      "kind": "public",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 194
+    },
+    {
+      "id": "q159",
+      "kind": "public",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 221
+    },
+    {
+      "id": "q160",
+      "kind": "public",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 146
+    },
+    {
+      "id": "q162",
+      "kind": "public",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 242
+    },
+    {
+      "id": "q163",
+      "kind": "public",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 162
+    },
+    {
+      "id": "q164",
+      "kind": "public",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 426
+    },
+    {
+      "id": "q165",
+      "kind": "public",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 170
+    },
+    {
+      "id": "q166",
+      "kind": "public",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 184
+    },
+    {
+      "id": "q167",
+      "kind": "public",
+      "mode": "corpus",
+      "rank": 1,
+      "ms": 198
+    }
+  ],
+  "rows": []
+}

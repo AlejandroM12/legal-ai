@@ -18,10 +18,16 @@ export class SearchController {
     @CurrentUser() user: { userId: string },
     @Body() body: SearchDto,
   ) {
-    const { hits } = await this.retrieval.search(body.query, {
-      userId: user.userId,
-      documentId: body.documentId,
-    });
+    const { hits } = await this.retrieval.search(
+      body.query,
+      {
+        userId: user.userId,
+        documentId: body.documentId,
+        documentIds: body.documentIds,
+      },
+      undefined,
+      body.limit,
+    );
     const documents = await this.prisma.document.findMany({
       where: {
         userId: user.userId,

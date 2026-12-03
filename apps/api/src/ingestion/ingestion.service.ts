@@ -1,3 +1,4 @@
+import { documentContext, indexSignature } from './context';
 import { resolveStoredFile } from '../common/stored-file';
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -115,6 +116,10 @@ export class IngestionService implements OnModuleInit {
           'El PDF no tiene texto legible. Si es una foto, el reconocimiento tampoco encontró letras.',
         );
       }
+      const context = documentContext(document.filename, pages);
+      // La primera unidad ya trae la apertura del documento: no se repite.
+      const contextOf = (draft: { page: number; chunkIndex: number }) =>
+        draft.chunkIndex === 0 ? null : context;
       await this.progress(documentId, 'embedding', 30);
       await this.vectors.ensureCollection(this.embeddings.dimensions);
       const vectors: number[][] = [];
@@ -122,7 +127,13 @@ export class IngestionService implements OnModuleInit {
         const slice = drafts.slice(start, start + EMBED_STEP);
         vectors.push(
           ...(await this.embeddings.embed(
-            slice.map((draft) => draft.text),
+            slice.map((draft) => {
+              const header = contextOf(draft);
+              return header
+                ? `${header}
+${draft.text}`
+                : draft.text;
+            }),
             { kind: 'document' },
           )),
         );
@@ -169,6 +180,7 @@ export class IngestionService implements OnModuleInit {
             page: chunk.page,
             chunkIndex: chunk.chunkIndex,
             heading: chunk.heading,
+            context: contextOf(chunk),
             text: chunk.text,
           })),
         }),
@@ -182,7 +194,7 @@ export class IngestionService implements OnModuleInit {
             pageCount: pages.length,
             chunkCount: chunks.length,
             ocrPages: pages.filter((page) => page.ocr).length,
-            embeddingModel: this.embeddings.signature,
+            embeddingModel: indexSignature(this.embeddings.signature),
             indexedAt: new Date(),
           },
         }),
