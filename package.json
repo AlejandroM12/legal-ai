@@ -13,7 +13,8 @@
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "db:generate": "npm run prisma:generate -w @legal-ai/api",
-    "db:migrate": "npm run prisma:migrate -w @legal-ai/api"
+    "db:migrate": "npm run prisma:migrate -w @legal-ai/api",
+    "db:deploy": "npm run prisma:deploy -w @legal-ai/api"
   },
   "engines": {
     "node": ">=20"

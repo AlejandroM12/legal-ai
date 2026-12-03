@@ -10,3 +10,6 @@ playwright-report
 test-results
 .turbo
 apps/api/prisma/*.db
+
+# Datos de idioma de Tesseract que se descargan en el directorio de trabajo
+*.traineddata
