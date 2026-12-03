@@ -22,7 +22,11 @@ export class AgentService {
       { role: 'user', content: message },
     ];
     const maxIterations = Number(this.config.get('AGENT_MAX_ITERATIONS') ?? 6);
-    const context = { embeddingMs: 0, retrievalMs: 0, evidence: [] as string[] };
+    const context = {
+      embeddingMs: 0,
+      retrievalMs: 0,
+      evidence: [] as string[],
+    };
     const toolNames: string[] = [];
     let llmMs = 0;
     let promptTokens = 0;

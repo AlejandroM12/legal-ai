@@ -43,7 +43,7 @@ export function AuthScreen({
         }),
       });
       setToken(result.accessToken);
-      router.push("/dashboard");
+      router.push("/workspace");
     } catch (caught) {
       setError((caught as Error).message);
     } finally {
@@ -54,7 +54,7 @@ export function AuthScreen({
   return (
     <div className="min-h-screen">
       <PublicHeader />
-      <main className="mx-auto flex max-w-md flex-col px-6 pb-16">
+      <main className="mx-auto flex max-w-md flex-col px-4 pb-16">
       <h1 className="mt-8 text-4xl">{title}</h1>
       <p className="mt-2 text-[var(--muted)]">{lead}</p>
       <form onSubmit={onSubmit} className="panel mt-8 space-y-4 p-6">
@@ -66,7 +66,7 @@ export function AuthScreen({
           Contraseña
           <input name="password" type="password" minLength={8} required className="field" />
         </label>
-        {error ? <p className="text-sm text-[var(--accent)]">{error}</p> : null}
+        {error ? <p className="notice notice-danger" role="alert">{error}</p> : null}
         <button className="btn btn-primary w-full" type="submit" disabled={pending}>
           {pending ? pendingLabel : submitLabel}
         </button>

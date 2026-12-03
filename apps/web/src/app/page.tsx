@@ -1,35 +1,38 @@
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
 
+const points = [
+  {
+    title: "Cita textual, no solo página",
+    text: "Cada respuesta trae el fragmento exacto del documento. La API comprueba que esa frase exista en el texto indexado; si no existe, la descarta y se abstiene.",
+  },
+  {
+    title: "Corre en tu computadora",
+    text: "PostgreSQL, Qdrant y Ollama locales. Los documentos, las preguntas y los vectores no salen de esta máquina.",
+  },
+  {
+    title: "Pensado para documentos en español",
+    text: "Detecta cláusulas y artículos, lee escaneos con OCR en español y busca por significado y por palabras exactas.",
+  },
+];
+
 const steps = [
-  {
-    number: "01",
-    title: "Subí el PDF",
-    text: "El archivo queda en esta máquina. El estado pasa de En cola a Listo cuando ya se puede preguntar.",
-  },
-  {
-    number: "02",
-    title: "Hacé una pregunta",
-    text: "Una consulta concreta devuelve la respuesta y la página del archivo de donde salió.",
-  },
-  {
-    number: "03",
-    title: "Pedí un análisis",
-    text: "Si hace falta recorrer el documento, el análisis lee por partes. Tarda más que una pregunta directa.",
-  },
+  "Subí uno o varios PDF y esperá a que figuren como Listos.",
+  "Preguntá en lenguaje natural o usá un análisis: fechas, partes, montos, cláusulas a revisar, comparación.",
+  "Hacé clic en una cita para ver la página y la frase resaltada sin perder la conversación.",
 ];
 
 export default function Home() {
   return (
     <div className="min-h-screen">
       <PublicHeader />
-      <main className="mx-auto max-w-5xl px-6 pb-16">
-        <p className="text-sm tracking-[0.18em] text-[var(--accent)] uppercase">Análisis privado</p>
-        <h1 className="mt-3 max-w-3xl text-5xl leading-tight">Preguntale a tus PDF y citá la página.</h1>
-        <p className="mt-4 max-w-2xl text-lg text-[var(--muted)]">
-          LegalAI indexa un documento en tu computadora y responde con el archivo y la página de origen. La base, los vectores y el modelo corren en local.
+      <main className="mx-auto max-w-5xl px-4 pb-16">
+        <p className="eyebrow mt-6">Análisis documental privado</p>
+        <h1 className="mt-3 max-w-3xl text-4xl leading-tight sm:text-5xl">Preguntale a tus PDF legales y comprobá cada cita.</h1>
+        <p className="muted mt-4 max-w-2xl text-lg">
+          LegalAI responde con el texto exacto y la página de origen, y reconoce cuándo el documento no dice lo que preguntás. Todo se procesa en tu equipo.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-7 flex flex-wrap gap-3">
           <Link href="/register" className="btn btn-primary">
             Crear cuenta
           </Link>
@@ -37,17 +40,29 @@ export default function Home() {
             Iniciar sesión
           </Link>
         </div>
-        <ol className="mt-14 grid gap-4 md:grid-cols-3">
-          {steps.map((step) => (
-            <li key={step.number} className="panel p-5">
-              <p className="text-sm text-[var(--accent)]">{step.number}</p>
-              <h2 className="mt-2 text-2xl">{step.title}</h2>
-              <p className="mt-2 text-sm text-[var(--muted)]">{step.text}</p>
+
+        <ul className="mt-14 grid gap-px overflow-hidden rounded border border-[var(--line)] bg-[var(--line)] md:grid-cols-3">
+          {points.map((point) => (
+            <li key={point.title} className="bg-[var(--surface)] p-5">
+              <h2 className="text-xl">{point.title}</h2>
+              <p className="muted mt-2 text-sm">{point.text}</p>
             </li>
           ))}
-        </ol>
-        <p className="mt-10 max-w-2xl text-sm text-[var(--muted)]">
-          Cada cuenta ve solo sus documentos. Una pregunta simple puede tardar uno o dos minutos: el tiempo lo pone el modelo local, no la búsqueda.
+        </ul>
+
+        <section className="mt-12 max-w-2xl" aria-labelledby="como">
+          <h2 id="como" className="text-2xl">
+            Cómo se usa
+          </h2>
+          <ol className="mt-3 list-decimal space-y-2 pl-5">
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </section>
+
+        <p className="muted mt-12 max-w-2xl text-sm">
+          LegalAI es una herramienta de análisis de documentos: no reemplaza el consejo de un abogado ni garantiza conclusiones jurídicas. Con un modelo local y sin GPU, una pregunta puede tardar entre 15 y 60 segundos.
         </p>
       </main>
     </div>

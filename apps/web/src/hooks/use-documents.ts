@@ -8,16 +8,19 @@ function isPending(status: string) {
   return status === "UPLOADED" || status === "PROCESSING";
 }
 
+/** Lista de documentos; mientras alguno se procesa, se actualiza cada 2 segundos. */
 export function useDocuments() {
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
 
   const reload = useCallback(async () => {
     setDocuments(await api<DocumentRecord[]>("/documents"));
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial
     void reload().catch((caught) => setError((caught as Error).message));
   }, [reload]);
 
@@ -31,5 +34,5 @@ export function useDocuments() {
     return () => clearInterval(timer);
   }, [pending, reload]);
 
-  return { documents, error, setError, reload };
+  return { documents, loaded, error, setError, reload };
 }

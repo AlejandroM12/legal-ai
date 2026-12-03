@@ -1,4 +1,6 @@
 import { createCanvas, DOMMatrix, ImageData, Path2D } from '@napi-rs/canvas';
+import { existsSync } from 'fs';
+import { join } from 'path';
 import { createWorker, Worker } from 'tesseract.js';
 
 interface RenderablePage {
@@ -19,8 +21,35 @@ function ensureCanvasGlobals() {
   target.Path2D ??= Path2D;
 }
 
+/** Carpeta con spa.traineddata. Se instala una vez con `npm run ocr:setup`. */
+export function ocrDataDir() {
+  return process.env.OCR_LANG_PATH ?? join(process.cwd(), 'ocr-data');
+}
+
+export function ocrAvailable() {
+  return existsSync(join(ocrDataDir(), 'spa.traineddata'));
+}
+
+/**
+ * El idioma se lee de disco: tesseract.js, por defecto, lo bajaría de un CDN
+ * la primera vez, y la aplicación no debe hacer pedidos de red a escondidas.
+ */
 function worker() {
-  workerPromise ??= createWorker('spa');
+  workerPromise ??= (async () => {
+    if (!ocrAvailable()) {
+      throw new Error(
+        'OCR no disponible: falta spa.traineddata. Ejecutá "npm run ocr:setup" una vez (descarga ~3 MB) o definí OCR_LANG_PATH.',
+      );
+    }
+    return createWorker('spa', 1, {
+      langPath: ocrDataDir(),
+      gzip: false,
+      cacheMethod: 'none',
+    });
+  })();
+  workerPromise.catch(() => {
+    workerPromise = null;
+  });
   return workerPromise;
 }
 

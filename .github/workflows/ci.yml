@@ -42,8 +42,11 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run db:generate
+      - run: npm audit --omit=dev --audit-level=critical
       - run: npx prisma migrate deploy --schema apps/api/prisma/schema.prisma
+      - run: npm run ocr:setup
       - run: npm test
+      - run: npm run test:e2e -w @legal-ai/api
       - run: npm run build
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web

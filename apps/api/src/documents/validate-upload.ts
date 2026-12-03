@@ -7,7 +7,10 @@ export interface PdfUpload {
   buffer: Buffer;
 }
 
-export function validatePdfUpload(file: PdfUpload | undefined, maxBytes: number) {
+export function validatePdfUpload(
+  file: PdfUpload | undefined,
+  maxBytes: number,
+) {
   if (!file) {
     throw new BadRequestException('Archivo requerido');
   }

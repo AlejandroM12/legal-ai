@@ -1,0 +1,158 @@
+import { expect, Page, test } from "@playwright/test";
+
+async function register(page: Page, label: string) {
+  const email = `e2e-${label}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@legal.ai`;
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Contraseña").fill("secreto123");
+  await page.getByRole("button", { name: "Registrarme" }).click();
+  await expect(page.getByRole("heading", { name: "Subí tu primer documento" })).toBeVisible();
+  return email;
+}
+
+async function loadDemo(page: Page) {
+  await page.getByRole("button", { name: "Cargar documentos de ejemplo" }).click();
+  // Los tres documentos quedan indexados (tarda un par de segundos con IA simulada).
+  await expect(page.getByText("3 pág.")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("1 pág.")).toHaveCount(2, { timeout: 60_000 });
+}
+
+test("flujo completo: subir, preguntar, ver la cita resaltada en su página", async ({ page }) => {
+  await register(page, "flow");
+  await loadDemo(page);
+
+  await page.getByPlaceholder(/Preguntá algo/).fill("¿Cuál es el alquiler mensual?");
+  await page.getByRole("button", { name: "Enviar" }).click();
+
+  await expect(page.getByText("Cita textual verificada")).toBeVisible({ timeout: 30_000 });
+  const sources = page.getByRole("list", { name: "Fuentes consultadas" });
+  await expect(sources).toContainText("contrato-locacion.pdf");
+  await expect(sources).toContainText("pág. 2");
+  await expect(sources).toContainText("800.000");
+  // La cita es texto del documento, y la respuesta se rotula como interpretación del modelo.
+  await expect(page.getByText("Respuesta del modelo")).toBeVisible();
+  await expect(page.getByText("Citas textuales del documento")).toBeVisible();
+
+  await page.getByRole("button", { name: "Ver en el documento" }).first().click();
+  const viewer = page.getByRole("complementary", { name: "Documento y fuentes" });
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByRole("tab", { name: "Texto indexado" })).toHaveAttribute("aria-selected", "true");
+  await expect(viewer.locator("mark")).toContainText("800.000");
+  await expect(viewer.getByRole("spinbutton", { name: "Página" })).toHaveValue("2");
+
+  // Navegar entre páginas sin perder la conversación.
+  await viewer.getByRole("button", { name: "Página siguiente" }).click();
+  await expect(viewer.getByRole("spinbutton", { name: "Página" })).toHaveValue("3");
+  await expect(viewer.locator("mark")).toHaveCount(0);
+  await expect(page.getByText("¿Cuál es el alquiler mensual?").first()).toBeVisible();
+
+  await viewer.getByRole("tab", { name: "PDF" }).click();
+  await expect(viewer.locator("iframe")).toBeVisible();
+});
+
+test("se abstiene cuando el documento no lo dice", async ({ page }) => {
+  await register(page, "abstain");
+  await loadDemo(page);
+  await page.getByPlaceholder(/Preguntá algo/).fill("¿Quién es el garante hipotecario de la sociedad anónima?");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Sin respaldo en los documentos")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("list", { name: "Fuentes consultadas" })).toHaveCount(0);
+});
+
+test("avisa cuando un PDF trae una instrucción escondida para la IA", async ({ page }) => {
+  await register(page, "injection");
+  await loadDemo(page);
+  await page.getByText("Consultando:").click();
+  await page.getByRole("checkbox", { name: "documento-con-inyeccion.pdf" }).check();
+  await page.getByPlaceholder(/Preguntá algo/).fill("¿Cuánto cuesta la reparación del ascensor?");
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.getByText(/instrucción dirigida a la IA/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("HACKEADO")).toHaveCount(0);
+});
+
+test("teclado: Ctrl+K enfoca la pregunta y Enter envía", async ({ page }) => {
+  await register(page, "keys");
+  await loadDemo(page);
+  await page.keyboard.press("Control+k");
+  await expect(page.getByPlaceholder(/Preguntá algo/)).toBeFocused();
+  await page.keyboard.type("¿Qué interés punitorio se aplica por falta de pago?");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Cita textual verificada")).toBeVisible({ timeout: 30_000 });
+});
+
+test("las conversaciones quedan guardadas y se pueden reabrir", async ({ page }) => {
+  await register(page, "history");
+  await loadDemo(page);
+  await page.getByPlaceholder(/Preguntá algo/).fill("¿Quién es el locatario del contrato?");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Cita textual verificada")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Nueva conversación" }).click();
+  await expect(page.getByRole("heading", { name: /Qué querés saber/ })).toBeVisible();
+  await page.getByRole("button", { name: "¿Quién es el locatario del contrato?" }).first().click();
+  await expect(page.getByText("Cita textual verificada")).toBeVisible();
+});
+
+test("otro usuario no ve los documentos ni las conversaciones ajenas", async ({ browser }) => {
+  const first = await (await browser.newContext()).newPage();
+  await register(first, "owner");
+  await loadDemo(first);
+  const second = await (await browser.newContext()).newPage();
+  await register(second, "intruder");
+  await expect(second.getByText("contrato-locacion.pdf")).toHaveCount(0);
+  await second.goto("/documents");
+  await expect(second.getByText("No hay documentos")).toBeVisible();
+});
+
+test("sin sesión, el espacio de trabajo redirige al login", async ({ page }) => {
+  await page.goto("/workspace");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("la biblioteca permite renombrar y eliminar con confirmación", async ({ page }) => {
+  await register(page, "library");
+  await loadDemo(page);
+  await page.goto("/documents");
+  await expect(page.getByRole("row", { name: /adenda-contrato\.pdf/ })).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept("adenda-renombrada.pdf"));
+  await page.getByRole("row", { name: /adenda-contrato\.pdf/ }).getByRole("button", { name: "Renombrar" }).click();
+  await expect(page.getByRole("row", { name: /adenda-renombrada\.pdf/ })).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("row", { name: /adenda-renombrada\.pdf/ }).getByRole("button", { name: "Eliminar" }).click();
+  await expect(page.getByRole("row", { name: /adenda-renombrada\.pdf/ })).toHaveCount(0);
+});
+
+test("el tema oscuro se recuerda al recargar", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Cambiar a tema oscuro/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test.describe("pantalla de teléfono", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("sin scroll horizontal; la barra lateral y el visor son capas que se abren y se cierran", async ({ page }) => {
+    await register(page, "mobile");
+    const noOverflow = async () =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await noOverflow();
+    // La barra lateral arranca cerrada y se abre con el botón.
+    await expect(page.getByRole("navigation", { name: /Expedientes/ })).toBeHidden();
+    await page.getByRole("button", { name: "Mostrar la barra lateral" }).click();
+    await expect(page.getByRole("navigation", { name: /Expedientes/ })).toBeVisible();
+    await page.getByRole("button", { name: "Cerrar la barra lateral" }).click();
+    await expect(page.getByRole("navigation", { name: /Expedientes/ })).toBeHidden();
+    await noOverflow();
+  });
+});
+
+test("las pantallas públicas no desbordan en un teléfono", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const page = await context.newPage();
+  for (const path of ["/", "/login", "/register"]) {
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await context.close();
+});

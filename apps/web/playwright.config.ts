@@ -28,6 +28,8 @@ export default defineConfig({
         EMBEDDING_DIMENSIONS: "64",
         SIMILARITY_THRESHOLD: "0.15",
         JWT_SECRET: jwtSecret,
+        NODE_ENV: "test",
+        DISABLE_THROTTLE: "true",
       },
     },
     {

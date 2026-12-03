@@ -9,4 +9,7 @@ COPY packages packages
 COPY apps/api apps/api
 RUN npm run prisma:generate -w @legal-ai/api && npm run build -w @legal-ai/api
 WORKDIR /app/apps/api
-CMD ["node", "dist/main.js"]
+# Datos de idioma del OCR: única descarga, en el build, nunca en ejecución.
+RUN node scripts/setup-ocr.mjs || echo "OCR sin instalar: los PDF escaneados no se podran leer"
+# Aplica las migraciones pendientes (solo agrega) y arranca.
+CMD ["sh", "-c", "npx prisma migrate deploy --schema prisma/schema.prisma && node dist/main.js"]

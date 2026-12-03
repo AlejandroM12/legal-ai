@@ -11,7 +11,10 @@ describe('assertRuntimeSecrets', () => {
 
   it('requires a Qdrant key in production', () => {
     expect(() =>
-      assertRuntimeSecrets({ JWT_SECRET: 'local-secret-value', NODE_ENV: 'production' }),
+      assertRuntimeSecrets({
+        JWT_SECRET: 'local-secret-value',
+        NODE_ENV: 'production',
+      }),
     ).toThrow('QDRANT_API_KEY');
     expect(() =>
       assertRuntimeSecrets({

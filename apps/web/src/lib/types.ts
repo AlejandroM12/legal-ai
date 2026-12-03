@@ -1,47 +1,133 @@
 export interface DocumentRecord {
   id: string;
   filename: string;
-  status: string;
+  status: "UPLOADED" | "PROCESSING" | "PROCESSED" | "FAILED";
   size: number;
   errorMessage: string | null;
+  createdAt: string;
+  workspaceId: string | null;
+  pageCount: number | null;
+  chunkCount: number;
+  ocrPages: number;
+  stage: string | null;
+  progress: number;
+  indexedAt: string | null;
+  stale: boolean;
+  duplicate?: boolean;
 }
 
-export interface ChunkRecord {
+export interface WorkspaceRecord {
   id: string;
-  page: number;
-  chunkIndex: number;
-  text: string;
+  name: string;
+  documentCount: number;
+  conversationCount: number;
 }
 
+export interface ConversationRecord {
+  id: string;
+  workspaceId: string | null;
+  title: string;
+  documentIds: string[];
+  updatedAt: string;
+}
+
+/** Cita textual comprobada por la API contra el fragmento recuperado. */
 export interface Citation {
+  documentId: string;
   filename: string;
   page: number;
-  text: string;
+  pageLabel: string | null;
   chunkId: string;
-  score?: number;
-}
-
-export interface AskResponse {
-  answer: string;
-  citations: Citation[];
-  abstained?: boolean;
-  grounded?: boolean;
-}
-
-export interface SearchHit {
-  chunkId: string;
-  filename: string;
-  page: number;
+  heading: string | null;
+  quote: string;
   text: string;
+  quoteStart: number | null;
+  quoteEnd: number | null;
 }
 
-export interface TraceRecord {
+export type Verification = "verified" | "partial" | "unverified";
+
+export interface MessageRecord {
   id: string;
-  question: string;
-  totalMs: number;
-  retrievedChunks: number;
-  llmMs: number;
-  embeddingMs: number;
-  retrievalMs: number;
-  model: string;
+  role: "user" | "assistant";
+  content: string;
+  citations: Citation[];
+  abstained: boolean;
+  verification: Verification | null;
+  warnings: string[];
+  traceId: string | null;
+  /** Solo en el cliente */
+  pending?: boolean;
+  stage?: "retrieving" | "generating";
+  failed?: string;
 }
+
+export interface PageRecord {
+  page: number;
+  label: string | null;
+  ocr: boolean;
+  text: string;
+}
+
+export interface AnalysisToolInfo {
+  id: string;
+  title: string;
+  description: string;
+  needsMany: boolean;
+}
+
+export interface AnalysisItem {
+  label: string;
+  detail: string;
+  citations: Citation[];
+}
+
+export interface AnalysisResult {
+  tool: string;
+  title: string;
+  documents: Array<{ id: string; filename: string }>;
+  items: AnalysisItem[];
+  dropped: number;
+  note: string | null;
+  disclaimer: string;
+}
+
+export interface SystemStatus {
+  database: boolean;
+  vectorStore: boolean;
+  ollama: {
+    reachable: boolean;
+    version: string | null;
+    host: string;
+    error: string | null;
+    chatModel: string;
+    chatModelInstalled: boolean;
+    embeddingModel: string;
+    embeddingModelInstalled: boolean;
+    models: Array<{
+      name: string;
+      sizeBytes: number;
+      parameterSize: string | null;
+      quantization: string | null;
+    }>;
+  };
+  limits: Record<string, number>;
+  hardware: {
+    totalMemoryGb: number;
+    freeMemoryGb: number;
+    cpuCores: number;
+    cpuModel: string | null;
+  };
+  privacy: { inferenceIsLocal: boolean };
+  recommendations: string[];
+}
+
+export type StreamEvent =
+  | { type: "start"; userMessageId: string }
+  | { type: "status"; stage: "retrieving" | "generating" }
+  | { type: "delta"; text: string }
+  | {
+      type: "final";
+      message: Omit<MessageRecord, "pending" | "stage" | "failed">;
+    }
+  | { type: "error"; message: string };

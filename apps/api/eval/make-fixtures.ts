@@ -1,4 +1,5 @@
 // Genera PDFs sintéticos en español. Todo el contenido es ficticio.
+import { createCanvas } from '@napi-rs/canvas';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
@@ -57,10 +58,52 @@ const specs: Spec[] = [
   },
 ];
 
+/** Fechas fijas: regenerar los PDF no cambia sus bytes. */
+function stamp(pdf: PDFDocument) {
+  pdf.setCreationDate(new Date(0));
+  pdf.setModificationDate(new Date(0));
+  pdf.setProducer('legal-ai fixtures');
+  pdf.setCreator('legal-ai fixtures');
+}
+
+/** Un "escaneo": la página es solo una imagen, sin capa de texto. */
+async function scanned(file: string, lines: string[]) {
+  const canvas = createCanvas(1190, 1684);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#111111';
+  ctx.font = '30px sans-serif';
+  let y = 120;
+  for (const line of lines) {
+    ctx.fillText(line, 90, y);
+    y += 46;
+  }
+  const pdf = await PDFDocument.create();
+  stamp(pdf);
+  const page = pdf.addPage([595, 842]);
+  const image = await pdf.embedPng(canvas.toBuffer('image/png'));
+  page.drawImage(image, { x: 0, y: 0, width: 595, height: 842 });
+  writeFileSync(join(out, file), await pdf.save());
+}
+
 async function main() {
   mkdirSync(out, { recursive: true });
+  await scanned('contrato-escaneado.pdf', [
+    'CONTRATO DE SERVICIOS (ESCANEADO, FICTICIO)',
+    '',
+    'PRIMERA: El prestador realizara el mantenimiento mensual',
+    'de las instalaciones del edificio.',
+    '',
+    'SEGUNDA: El plazo de vigencia es de noventa (90) dias',
+    'corridos desde la firma.',
+    '',
+    'TERCERA: Por cada dia de atraso se aplicara una multa',
+    'de pesos cinco mil ($5.000).',
+  ]);
   for (const spec of specs) {
     const pdf = await PDFDocument.create();
+    stamp(pdf);
     const font = await pdf.embedFont(StandardFonts.Helvetica);
     for (const [index, paragraphs] of spec.pages.entries()) {
       const page = pdf.addPage([595, 842]);

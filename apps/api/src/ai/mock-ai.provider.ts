@@ -132,7 +132,11 @@ function itemsFromBlocks(messages: ChatMessage[]) {
   const pattern =
     /BEGIN (EVIDENCE_[0-9a-f]+) (\d+)[^\n]*\n([\s\S]*?)\nEND \1 \2/g;
   const items = [...prompt.matchAll(pattern)].slice(0, 3).map((match) => {
-    const sentence = match[3].split(/(?<=[.;:!?])\s+/)[0].trim();
+    const sentence =
+      match[3]
+        .split(/(?<=[.;!?])\s+/)
+        .map((part) => part.trim())
+        .find((part) => part.length >= 20) ?? match[3].trim();
     return {
       label: `Fragmento ${match[2]}`,
       detail: sentence,

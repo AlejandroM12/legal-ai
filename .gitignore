@@ -13,3 +13,6 @@ apps/api/prisma/*.db
 
 # Datos de idioma de Tesseract que se descargan en el directorio de trabajo
 *.traineddata
+
+# Idioma del OCR (se instala con npm run ocr:setup)
+ocr-data/

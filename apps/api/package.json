@@ -12,6 +12,9 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "prisma:generate": "prisma generate",
+    "ocr:setup": "node scripts/setup-ocr.mjs",
+    "eval:live": "ts-node eval/live-eval.ts",
+    "eval:fixtures": "ts-node eval/make-fixtures.ts",
     "prisma:migrate": "node --env-file=../../.env ../../node_modules/prisma/build/index.js migrate dev",
     "prisma:deploy": "node --env-file=../../.env ../../node_modules/prisma/build/index.js migrate deploy",
     "start:debug": "nest start --debug --watch",
@@ -23,12 +26,12 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand"
   },
   "dependencies": {
     "@legal-ai/config": "*",
     "@legal-ai/types": "*",
-    "@napi-rs/canvas": "^0.1.100",
+    "@napi-rs/canvas": "^1.2.1",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",

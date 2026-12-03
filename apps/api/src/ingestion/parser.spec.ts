@@ -14,18 +14,24 @@ const root = join(__dirname, '..', '..');
  * pdfjs-dist 6 es solo ESM y Jest no lo carga en su sandbox CommonJS. Se corre
  * el parser real en un proceso aparte (Node >= 22 hace require de ESM).
  */
-function parse(name: string, options: object = {}) {
+function parse(
+  name: string,
+  options: object = {},
+  env: Record<string, string> = {},
+) {
   const script = [
     "require('ts-node/register/transpile-only');",
     "const { parsePdf } = require('./src/ingestion/parser');",
     `const file = ${JSON.stringify(join(root, 'eval', 'fixtures', name))};`,
     `parsePdf(require('fs').readFileSync(file), ${JSON.stringify(options)})`,
     '  .then((pages) => console.log(JSON.stringify({ pages })))',
-    '  .catch((error) => console.log(JSON.stringify({ error: error.message })));',
+    '  .catch((error) => console.log(JSON.stringify({ error: error.message })))',
+    "  .finally(() => require('./src/ingestion/ocr').stopOcr().then(() => process.exit(0)));",
   ].join(String.fromCharCode(10));
   const output = execFileSync(process.execPath, ['-e', script], {
     cwd: root,
     encoding: 'utf8',
+    env: { ...process.env, ...env },
   });
   return JSON.parse(
     output.trim().split(String.fromCharCode(10)).pop() as string,
@@ -48,6 +54,23 @@ describe('parsePdf', () => {
     expect(pages?.[1].text).not.toContain('Pagina 2 de 3');
     expect(pages?.every((page) => page.ocr === false)).toBe(true);
   });
+
+  it('reads a scanned page with local OCR and marks it', () => {
+    const { pages, error } = parse('contrato-escaneado.pdf');
+    expect(error).toBeUndefined();
+    expect(pages?.[0].ocr).toBe(true);
+    expect(pages?.[0].text).toContain('TERCERA');
+    expect(pages?.[0].text.toLowerCase()).toContain('multa');
+  }, 60_000);
+
+  it('says what is missing when OCR data is not installed', () => {
+    const { error } = parse(
+      'contrato-escaneado.pdf',
+      {},
+      { OCR_LANG_PATH: join(root, 'no-existe') },
+    );
+    expect(error).toContain('npm run ocr:setup');
+  }, 60_000);
 
   it('refuses a PDF with more pages than allowed', () => {
     expect(parse('contrato-locacion.pdf', { maxPages: 2 }).error).toContain(

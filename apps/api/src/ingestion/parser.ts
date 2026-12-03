@@ -131,6 +131,7 @@ export async function parsePdf(
   }
   const maxOcr = options.maxOcrPages ?? 80;
   let ocrDone = 0;
+  let ocrFailure: string | null = null;
   const pages: PageText[] = [];
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
     const page = await document.getPage(pageNumber);
@@ -140,7 +141,9 @@ export async function parsePdf(
     let ocr = false;
     if (extracted.length < MIN_TEXT_CHARS && ocrDone < maxOcr) {
       ocrDone += 1;
-      const recognized = await textOrOcr(page, extracted);
+      const recognized = await textOrOcr(page, extracted, (message) => {
+        ocrFailure = message;
+      });
       ocr = recognized.length > extracted.length;
       text = recognized;
     }
@@ -148,14 +151,23 @@ export async function parsePdf(
     pages.push({ page: pageNumber, text: body, label, ocr });
   }
   await loading.destroy();
+  // Un escaneo sin OCR disponible no es "un PDF sin texto": se dice qué falta.
+  if (ocrFailure && pages.every((page) => !page.text.trim())) {
+    throw new Error(ocrFailure);
+  }
   return stripRepeatedLines(pages);
 }
 
-async function textOrOcr(page: unknown, extracted: string) {
+async function textOrOcr(
+  page: unknown,
+  extracted: string,
+  onFailure: (message: string) => void,
+) {
   try {
     const recognized = await readPageImage(page);
     return recognized.length > extracted.length ? recognized : extracted;
-  } catch {
+  } catch (error) {
+    onFailure((error as Error).message);
     return extracted;
   }
 }

@@ -22,7 +22,13 @@ import { WorkspacesModule } from './workspaces/workspaces.module';
       isGlobal: true,
       envFilePath: ['../../.env', '.env'],
     }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 60 }],
+      // Solo los tests de integración pueden apagarlo; en cualquier otro entorno no hay forma.
+      skipIf: () =>
+        process.env.NODE_ENV === 'test' &&
+        process.env.DISABLE_THROTTLE === 'true',
+    }),
     PrismaModule,
     AuthModule,
     DocumentsModule,

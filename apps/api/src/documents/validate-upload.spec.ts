@@ -1,5 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
-import { decodeUploadName, PdfUpload, validatePdfUpload } from './validate-upload';
+import {
+  decodeUploadName,
+  PdfUpload,
+  validatePdfUpload,
+} from './validate-upload';
 
 function file(partial: Partial<PdfUpload> = {}): PdfUpload {
   const buffer = Buffer.from('%PDF-1.4');
