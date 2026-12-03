@@ -3,14 +3,18 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AgentsModule } from './agents/agents.module';
+import { AnalysisModule } from './analysis/analysis.module';
 import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
 import { requestIdMiddleware } from './common/request-id.middleware';
+import { ConversationsModule } from './conversations/conversations.module';
 import { DocumentsModule } from './documents/documents.module';
 import { ObservabilityModule } from './observability/observability.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RagModule } from './rag/rag.module';
 import { RetrievalModule } from './retrieval/retrieval.module';
+import { SystemModule } from './system/system.module';
+import { WorkspacesModule } from './workspaces/workspaces.module';
 
 @Module({
   imports: [
@@ -24,7 +28,11 @@ import { RetrievalModule } from './retrieval/retrieval.module';
     DocumentsModule,
     RetrievalModule,
     RagModule,
+    ConversationsModule,
+    WorkspacesModule,
+    SystemModule,
     AgentsModule,
+    AnalysisModule,
     ObservabilityModule,
   ],
   controllers: [AppController],

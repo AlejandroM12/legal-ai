@@ -15,32 +15,46 @@ enum DocumentStatus {
 }
 
 model User {
-  id           String          @id @default(uuid())
-  email        String          @unique
-  passwordHash String          @map("password_hash")
-  createdAt    DateTime        @default(now()) @map("created_at")
-  documents    Document[]
-  auditLogs    AuditLog[]
-  traces       QuestionTrace[]
+  id            String          @id @default(uuid())
+  email         String          @unique
+  passwordHash  String          @map("password_hash")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  documents     Document[]
+  workspaces    Workspace[]
+  conversations Conversation[]
+  auditLogs     AuditLog[]
+  traces        QuestionTrace[]
 
   @@map("users")
 }
 
 model Document {
-  id           String         @id @default(uuid())
-  userId       String         @map("user_id")
-  filename     String
-  status       DocumentStatus @default(UPLOADED)
-  mimeType     String         @map("mime_type")
-  size         Int
-  storagePath  String         @map("storage_path")
-  errorMessage String?        @map("error_message")
-  createdAt    DateTime       @default(now()) @map("created_at")
-  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  pages        DocumentPage[]
-  chunks       Chunk[]
+  id             String         @id @default(uuid())
+  userId         String         @map("user_id")
+  filename       String
+  status         DocumentStatus @default(UPLOADED)
+  mimeType       String         @map("mime_type")
+  size           Int
+  storagePath    String         @map("storage_path")
+  errorMessage   String?        @map("error_message")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  contentHash    String?        @map("content_hash")
+  workspaceId    String?        @map("workspace_id")
+  pageCount      Int?           @map("page_count")
+  chunkCount     Int            @default(0) @map("chunk_count")
+  ocrPages       Int            @default(0) @map("ocr_pages")
+  embeddingModel String?        @map("embedding_model")
+  stage          String?
+  progress       Int            @default(0)
+  indexedAt      DateTime?      @map("indexed_at")
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace      Workspace?     @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  pages          DocumentPage[]
+  chunks         Chunk[]
 
+  @@unique([userId, contentHash])
   @@index([userId])
+  @@index([workspaceId])
   @@map("documents")
 }
 
@@ -48,6 +62,8 @@ model DocumentPage {
   id         String   @id @default(uuid())
   documentId String   @map("document_id")
   page       Int
+  label      String?
+  ocr        Boolean  @default(false)
   text       String
   document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
@@ -56,13 +72,15 @@ model DocumentPage {
 }
 
 model Chunk {
-  id         String   @id @default(uuid())
-  documentId String   @map("document_id")
-  userId     String   @map("user_id")
+  id         String                   @id @default(uuid())
+  documentId String                   @map("document_id")
+  userId     String                   @map("user_id")
   page       Int
-  chunkIndex Int      @map("chunk_index")
+  chunkIndex Int                      @map("chunk_index")
+  heading    String?
   text       String
-  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  search     Unsupported("tsvector")?
+  document   Document                 @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@index([documentId])
   @@index([userId])
@@ -102,4 +120,53 @@ model QuestionTrace {
 
   @@index([userId, createdAt])
   @@map("question_traces")
+}
+
+// Expediente: agrupa documentos y conversaciones de un mismo asunto.
+model Workspace {
+  id            String         @id @default(uuid())
+  userId        String         @map("user_id")
+  name          String
+  createdAt     DateTime       @default(now()) @map("created_at")
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents     Document[]
+  conversations Conversation[]
+
+  @@index([userId])
+  @@map("workspaces")
+}
+
+model Conversation {
+  id          String     @id @default(uuid())
+  userId      String     @map("user_id")
+  workspaceId String?    @map("workspace_id")
+  title       String
+  // Documentos que acotan la conversación; vacío = todo el expediente o la biblioteca.
+  documentIds String[]   @default([]) @map("document_ids")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at")
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  messages    Message[]
+
+  @@index([userId, updatedAt])
+  @@index([workspaceId])
+  @@map("conversations")
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String       @map("conversation_id")
+  role           String
+  content        String
+  citations      Json?
+  abstained      Boolean      @default(false)
+  verification   String?
+  warnings       Json?
+  traceId        String?      @map("trace_id")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
 }

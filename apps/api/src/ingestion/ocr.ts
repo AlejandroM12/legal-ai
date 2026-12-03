@@ -44,5 +44,9 @@ export async function readPageImage(page: unknown) {
     .promise;
   const png = canvas.toBuffer('image/png');
   const result = await (await worker()).recognize(png);
-  return result.data.text.replace(/\s+/g, ' ').trim();
+  return result.data.text
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
 }

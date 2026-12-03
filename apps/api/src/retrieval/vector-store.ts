@@ -21,7 +21,9 @@ export interface VectorHit {
   documentId: string;
   page: number;
   text: string;
+  /** Coseno en la búsqueda semántica; puntaje de fusión en la híbrida. No es una probabilidad. */
   score: number;
+  sources?: Array<'semantic' | 'lexical'>;
 }
 
 export interface VectorStore {
@@ -34,4 +36,6 @@ export interface VectorStore {
     threshold: number,
   ): Promise<VectorHit[]>;
   deleteByDocument(documentId: string, userId: string): Promise<void>;
+  deleteByIds(ids: string[]): Promise<void>;
+  ping(): Promise<boolean>;
 }

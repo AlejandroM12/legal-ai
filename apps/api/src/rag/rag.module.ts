@@ -9,5 +9,6 @@ import { RagService } from './rag.service';
   imports: [AiModule, RetrievalModule, ObservabilityModule],
   controllers: [RagController],
   providers: [RagService],
+  exports: [RagService],
 })
 export class RagModule {}

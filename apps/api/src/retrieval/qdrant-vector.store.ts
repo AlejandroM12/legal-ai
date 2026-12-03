@@ -33,6 +33,15 @@ export class QdrantVectorStore implements VectorStore {
       await this.client.createCollection(this.collection, {
         vectors: { size: dimensions, distance: 'Cosine' },
       });
+    } else {
+      const info = await this.client.getCollection(this.collection);
+      const vectors = info.config.params.vectors as
+        { size?: number } | undefined;
+      if (vectors?.size && vectors.size !== dimensions) {
+        throw new Error(
+          `La colección "${this.collection}" guarda vectores de ${vectors.size} dimensiones y el modelo de embeddings configurado genera ${dimensions}. Usá otra QDRANT_COLLECTION para el modelo nuevo y reindexá los documentos desde la pantalla de documentos.`,
+        );
+      }
     }
     this.ready = true;
   }
@@ -81,6 +90,25 @@ export class QdrantVectorStore implements VectorStore {
         score: hit.score,
       };
     });
+  }
+
+  async ping() {
+    try {
+      await this.client.getCollections();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async deleteByIds(ids: string[]) {
+    if (ids.length === 0) return;
+    try {
+      await this.client.delete(this.collection, { wait: true, points: ids });
+    } catch (error) {
+      if ((error as { status?: number }).status === 404) return;
+      throw error;
+    }
   }
 
   async deleteByDocument(documentId: string, userId: string) {

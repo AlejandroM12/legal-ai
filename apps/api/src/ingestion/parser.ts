@@ -1,28 +1,157 @@
+import { dirname, join } from 'path';
 import { PageText } from './chunker';
 import { readPageImage } from './ocr';
 
-export async function parsePdf(buffer: Buffer): Promise<PageText[]> {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const document = await pdfjs.getDocument({ data: new Uint8Array(buffer) })
-    .promise;
+const MIN_TEXT_CHARS = 40;
+const PAGE_NUMBER_LINE =
+  /^(?:p[aá]g(?:ina)?\.?\s*(\d{1,4})|(\d{1,3}))(?:\s*(?:de|\/)\s*\d{1,4})?$/i;
 
+export interface ParseOptions {
+  /** Páginas máximas que se aceptan; más allá falla con un mensaje claro. */
+  maxPages?: number;
+  /** Páginas máximas que se leen con OCR. */
+  maxOcrPages?: number;
+}
+
+interface TextItem {
+  str: string;
+  hasEOL?: boolean;
+  transform?: number[];
+}
+
+function standardFontsUrl() {
+  const root = dirname(require.resolve('pdfjs-dist/package.json'));
+  return join(root, 'standard_fonts') + '/';
+}
+
+/** Une los fragmentos de texto conservando los saltos de línea del PDF. */
+export function joinItems(items: unknown[]): string {
+  let out = '';
+  let lastY: number | null = null;
+  for (const raw of items) {
+    const item = raw as Partial<TextItem>;
+    if (typeof item.str !== 'string') continue;
+    const y = item.transform?.[5];
+    if (lastY !== null && y !== undefined && Math.abs(y - lastY) > 2) {
+      if (!out.endsWith('\n')) out += '\n';
+    } else if (out && !out.endsWith('\n') && !out.endsWith(' ')) {
+      out += ' ';
+    }
+    out += item.str;
+    if (y !== undefined) lastY = y;
+    if (item.hasEOL) {
+      out += '\n';
+      lastY = null;
+    }
+  }
+  return tidy(out);
+}
+
+/** Colapsa espacios dentro de cada línea y quita líneas vacías repetidas. */
+export function tidy(text: string): string {
+  return text
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((line) => line.replace(/[ \t\u00a0]+/g, ' ').trim())
+    .filter((line, index, lines) => line || (lines[index - 1] ?? '') !== '')
+    .join('\n')
+    .trim();
+}
+
+/**
+ * Numeración impresa: una línea que es solo un número ("5", "Página 5",
+ * "5 de 20") entre las últimas o primeras líneas. Se separa del texto para
+ * no ensuciar los fragmentos. No siempre existe; en ese caso queda null.
+ */
+export function extractPageLabel(text: string): {
+  text: string;
+  label: string | null;
+} {
+  const lines = text.split('\n');
+  const last = lines.length - 1;
+  const candidates = [last, last - 1, last - 2, 0, 1].filter(
+    (index) => index >= 0 && index <= last,
+  );
+  for (const index of new Set(candidates)) {
+    const match = PAGE_NUMBER_LINE.exec(lines[index]?.trim() ?? '');
+    if (match) {
+      return {
+        text: lines
+          .filter((_, i) => i !== index)
+          .join('\n')
+          .trim(),
+        label: match[1] ?? match[2],
+      };
+    }
+  }
+  return { text, label: null };
+}
+
+/** Quita encabezados y pies que se repiten en la mayoría de las páginas. */
+export function stripRepeatedLines(pages: PageText[]): PageText[] {
+  if (pages.length < 4) return pages;
+  const counts = new Map<string, number>();
+  for (const page of pages) {
+    for (const line of new Set(page.text.split('\n').map((l) => l.trim()))) {
+      if (line.length > 3) counts.set(line, (counts.get(line) ?? 0) + 1);
+    }
+  }
+  const limit = Math.ceil(pages.length * 0.6);
+  const repeated = new Set(
+    [...counts].filter(([, n]) => n >= limit).map(([line]) => line),
+  );
+  if (repeated.size === 0) return pages;
+  return pages.map((page) => ({
+    ...page,
+    text: page.text
+      .split('\n')
+      .filter((line) => !repeated.has(line.trim()))
+      .join('\n')
+      .trim(),
+  }));
+}
+
+export async function parsePdf(
+  buffer: Buffer,
+  options: ParseOptions = {},
+): Promise<PageText[]> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loading = pdfjs.getDocument({
+    data: new Uint8Array(buffer),
+    standardFontDataUrl: standardFontsUrl(),
+    verbosity: 0,
+  });
+  const document = await loading.promise;
+  const maxPages = options.maxPages ?? 1000;
+  if (document.numPages > maxPages) {
+    await loading.destroy();
+    throw new Error(
+      `El PDF tiene ${document.numPages} páginas y el máximo configurado es ${maxPages}.`,
+    );
+  }
+  const maxOcr = options.maxOcrPages ?? 80;
+  let ocrDone = 0;
   const pages: PageText[] = [];
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
     const page = await document.getPage(pageNumber);
     const content = await page.getTextContent();
-    const extracted = content.items
-      .map((item) => ('str' in item ? item.str : ''))
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    const text = await textOrOcr(page, extracted);
-    pages.push({ page: pageNumber, text });
+    const extracted = joinItems(content.items);
+    let text = extracted;
+    let ocr = false;
+    if (extracted.length < MIN_TEXT_CHARS && ocrDone < maxOcr) {
+      ocrDone += 1;
+      const recognized = await textOrOcr(page, extracted);
+      ocr = recognized.length > extracted.length;
+      text = recognized;
+    }
+    const { text: body, label } = extractPageLabel(text);
+    pages.push({ page: pageNumber, text: body, label, ocr });
   }
-  return pages;
+  await loading.destroy();
+  return stripRepeatedLines(pages);
 }
 
 async function textOrOcr(page: unknown, extracted: string) {
-  if (extracted.length >= 40) return extracted;
   try {
     const recognized = await readPageImage(page);
     return recognized.length > extracted.length ? recognized : extracted;

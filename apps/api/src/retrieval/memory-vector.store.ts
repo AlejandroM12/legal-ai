@@ -55,6 +55,16 @@ export class MemoryVectorStore implements VectorStore {
     return Promise.resolve();
   }
 
+  deleteByIds(ids: string[]) {
+    const drop = new Set(ids);
+    this.points = this.points.filter((point) => !drop.has(point.id));
+    return Promise.resolve();
+  }
+
+  ping() {
+    return Promise.resolve(true);
+  }
+
   size() {
     return this.points.length;
   }

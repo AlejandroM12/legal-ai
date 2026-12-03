@@ -1,17 +1,47 @@
-export interface ParsedAnswer {
-  answer: string;
-  used: number[];
-  abstained: boolean;
-}
+import { figuresIn, locateQuote, normalizeForMatch } from './quote';
 
 export interface EvidenceItem {
+  /** Texto que ve el modelo (sin instrucciones sospechosas). */
   documentId: string;
   filename: string;
   page: number;
+  pageLabel: string | null;
   chunkId: string;
+  heading: string | null;
+  /** Primera línea del documento: da contexto a un fragmento aislado. */
+  docTitle?: string | null;
   text: string;
-  score: number;
 }
+
+export interface ModelEvidence {
+  block: number;
+  quote: string;
+}
+
+export interface ParsedAnswer {
+  answer: string;
+  evidence: ModelEvidence[];
+  abstained: boolean;
+}
+
+/** Cita textual ya comprobada contra el fragmento recuperado. */
+export interface VerifiedCitation extends EvidenceItem {
+  quote: string;
+}
+
+export type Verification = 'verified' | 'partial' | 'unverified';
+
+export interface GroundedAnswer {
+  answer: string;
+  citations: VerifiedCitation[];
+  abstained: boolean;
+  verification: Verification;
+  /** Avisos para mostrar al usuario junto a la respuesta. */
+  warnings: string[];
+}
+
+export const NO_VERIFIED_QUOTE =
+  'No encontré respaldo textual verificable en los documentos para responder esa pregunta.';
 
 export function asksForOverview(question: string) {
   const normalized = question
@@ -23,6 +53,18 @@ export function asksForOverview(question: string) {
   );
 }
 
+/** El modelo a veces responde "no lo indica" sin marcar abstained: se trata igual. */
+export function isAbstentionText(answer: string) {
+  const text = answer
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .trim();
+  return /^(el documento no (lo )?(indica|menciona|dice|especifica|contiene)|no (se )?(encuentra|encontre|menciona|indica|figura|especifica|hay (informacion|mencion))|no hay (evidencia|informacion))/.test(
+    text,
+  );
+}
+
 export function parseModelAnswer(raw: string): ParsedAnswer | null {
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
@@ -30,15 +72,21 @@ export function parseModelAnswer(raw: string): ParsedAnswer | null {
   try {
     const value = JSON.parse(raw.slice(start, end + 1)) as {
       answer?: unknown;
-      used?: unknown;
+      evidence?: unknown;
       abstained?: unknown;
     };
-    const used = Array.isArray(value.used)
-      ? value.used.filter((item): item is number => Number.isInteger(item))
+    const evidence = Array.isArray(value.evidence)
+      ? value.evidence.flatMap((item: unknown) => {
+          const entry = item as { block?: unknown; quote?: unknown };
+          return Number.isInteger(entry?.block) &&
+            typeof entry?.quote === 'string'
+            ? [{ block: entry.block as number, quote: entry.quote }]
+            : [];
+        })
       : [];
     return {
       answer: typeof value.answer === 'string' ? value.answer.trim() : '',
-      used,
+      evidence,
       abstained: value.abstained === true,
     };
   } catch {
@@ -46,42 +94,112 @@ export function parseModelAnswer(raw: string): ParsedAnswer | null {
   }
 }
 
-export function groundAnswer(raw: string, evidence: EvidenceItem[]) {
-  const parsed = parseModelAnswer(raw);
-  if (!parsed) {
-    return {
-      answer: 'No se pudo leer la respuesta del modelo.',
-      citations: [] as EvidenceItem[],
-      abstained: true,
-      grounded: false,
-    };
-  }
-  const selected = parsed.used
-    .filter((index) => index >= 1 && index <= evidence.length)
-    .map((index) => evidence[index - 1]);
-  if (parsed.abstained || selected.length === 0) {
-    return {
-      answer: parsed.answer || 'El documento no lo indica.',
-      citations: [] as EvidenceItem[],
-      abstained: true,
-      grounded: false,
-    };
-  }
+function abstention(answer: string, warnings: string[] = []): GroundedAnswer {
   return {
-    answer: parsed.answer,
-    citations: selected,
-    abstained: false,
-    grounded: true,
+    answer,
+    citations: [],
+    abstained: true,
+    verification: 'unverified',
+    warnings,
   };
 }
 
-export function trustModelAnswer(raw: string, evidence: EvidenceItem[]) {
+/**
+ * Acepta una respuesta solo si al menos una cita textual del modelo aparece
+ * en el fragmento que indica. El número de bloque, el documento y la página
+ * salen siempre del fragmento recuperado, nunca del modelo.
+ */
+export function groundAnswer(
+  raw: string,
+  evidence: EvidenceItem[],
+): GroundedAnswer {
   const parsed = parseModelAnswer(raw);
-  if (!parsed || parsed.abstained || parsed.used.length === 0) {
-    return { citations: 0, invented: 0 };
+  if (!parsed) return abstention('No se pudo leer la respuesta del modelo.');
+  if (parsed.abstained || isAbstentionText(parsed.answer)) {
+    return abstention(parsed.answer || 'El documento no lo indica.');
   }
-  const invented = parsed.used.filter(
-    (index) => index < 1 || index > evidence.length,
-  ).length;
-  return { citations: parsed.used.length, invented };
+
+  const citations: VerifiedCitation[] = [];
+  const seen = new Set<string>();
+  let rejected = 0;
+  for (const item of parsed.evidence) {
+    const source = evidence[item.block - 1];
+    if (!source || !locateQuote(source.text, item.quote)) {
+      rejected += 1;
+      continue;
+    }
+    const key = `${source.chunkId}:${normalizeForMatch(item.quote)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    citations.push({ ...source, quote: item.quote.trim() });
+  }
+  if (citations.length === 0) return abstention(NO_VERIFIED_QUOTE);
+
+  const warnings: string[] = [];
+  if (rejected > 0) {
+    warnings.push(
+      `${rejected} cita${rejected === 1 ? '' : 's'} del modelo no coincid${rejected === 1 ? 'e' : 'en'} con el texto de los documentos y se descartó.`,
+    );
+  }
+  const supported = new Set(
+    citations.flatMap((citation) => figuresIn(citation.quote)),
+  );
+  const unsupported = figuresIn(parsed.answer).filter(
+    (figure) => !supported.has(figure),
+  );
+  if (unsupported.length > 0) {
+    warnings.push(
+      `La respuesta menciona cifras que no figuran en las citas: ${unsupported.join(', ')}. Verificalas en el documento.`,
+    );
+  }
+  return {
+    answer: parsed.answer,
+    citations,
+    abstained: false,
+    verification: warnings.length ? 'partial' : 'verified',
+    warnings,
+  };
+}
+
+const ESCAPES: Record<string, string> = {
+  n: '\n',
+  t: '\t',
+  r: '',
+  b: '',
+  f: '',
+  '"': '"',
+  '\\': '\\',
+  '/': '/',
+};
+
+/**
+ * Texto de `"answer"` en un JSON que todavía se está recibiendo. Sirve para
+ * mostrar la respuesta mientras llega; no está verificada hasta el final.
+ */
+export function extractAnswerText(raw: string): string {
+  const key = /"answer"\s*:\s*"/.exec(raw);
+  if (!key) return '';
+  let index = key.index + key[0].length;
+  let out = '';
+  while (index < raw.length) {
+    const char = raw[index];
+    if (char === '\\') {
+      const next = raw[index + 1];
+      if (next === undefined) break;
+      if (next === 'u') {
+        const hex = raw.slice(index + 2, index + 6);
+        if (hex.length < 4) break;
+        out += String.fromCharCode(parseInt(hex, 16));
+        index += 6;
+        continue;
+      }
+      out += ESCAPES[next] ?? next;
+      index += 2;
+      continue;
+    }
+    if (char === '"') break;
+    out += char;
+    index += 1;
+  }
+  return out;
 }

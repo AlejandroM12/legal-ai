@@ -22,12 +22,30 @@ export interface ChatResult {
   completionTokens: number | null;
 }
 
+export interface EmbedOptions {
+  signal?: AbortSignal;
+  /** `query` para una pregunta, `document` para un fragmento que se indexa. */
+  kind?: 'query' | 'document';
+}
+
+export interface ChatOptions {
+  signal?: AbortSignal;
+  /** Si se pasa, la respuesta se pide en streaming y llega token a token. */
+  onToken?: (token: string) => void;
+}
+
 export interface EmbeddingProvider {
   readonly dimensions: number;
-  embed(texts: string[]): Promise<number[][]>;
+  /** Identifica modelo y esquema: si cambia, los vectores guardados quedan obsoletos. */
+  readonly signature: string;
+  embed(texts: string[], options?: EmbedOptions): Promise<number[][]>;
 }
 
 export interface ChatProvider {
   readonly model: string;
-  chat(messages: ChatMessage[], tools?: ToolDefinition[]): Promise<ChatResult>;
+  chat(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: ChatOptions,
+  ): Promise<ChatResult>;
 }
