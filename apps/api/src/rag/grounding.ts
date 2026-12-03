@@ -1,4 +1,5 @@
 import { figuresIn, locateQuote, normalizeForMatch } from './quote';
+import { assessSupport } from './support';
 
 export interface EvidenceItem {
   /** Texto que ve el modelo (sin instrucciones sospechosas). */
@@ -29,7 +30,14 @@ export interface VerifiedCitation extends EvidenceItem {
   quote: string;
 }
 
-export type Verification = 'verified' | 'partial' | 'unverified';
+/**
+ * - verified: las citas respaldan todo lo que afirma la respuesta (según las
+ *   comprobaciones léxicas; no prueba que sea correcta).
+ * - inferred: las citas existen, pero parte de la respuesta no está en ellas.
+ * - partial: hay avisos (citas descartadas, cifras, excepciones...).
+ * - unverified: sin cita verificable.
+ */
+export type Verification = 'verified' | 'inferred' | 'partial' | 'unverified';
 
 export interface GroundedAnswer {
   answer: string;
@@ -112,6 +120,7 @@ function abstention(answer: string, warnings: string[] = []): GroundedAnswer {
 export function groundAnswer(
   raw: string,
   evidence: EvidenceItem[],
+  question = '',
 ): GroundedAnswer {
   const parsed = parseModelAnswer(raw);
   if (!parsed) return abstention('No se pudo leer la respuesta del modelo.');
@@ -152,11 +161,30 @@ export function groundAnswer(
       `La respuesta menciona cifras que no figuran en las citas: ${unsupported.join(', ')}. Verificalas en el documento.`,
     );
   }
+  const support = assessSupport({
+    question,
+    answer: parsed.answer,
+    citations,
+    retrieved: evidence,
+  });
+  warnings.push(...support.warnings);
+  if (support.unsupported.length > 0) {
+    warnings.push(
+      `Parte de la respuesta no está en las citas y es una deducción del modelo: «${support.unsupported
+        .map((sentence) => sentence.slice(0, 100))
+        .join('», «')}».`,
+    );
+  }
   return {
     answer: parsed.answer,
     citations,
     abstained: false,
-    verification: warnings.length ? 'partial' : 'verified',
+    verification:
+      support.unsupported.length > 0
+        ? 'inferred'
+        : warnings.length
+          ? 'partial'
+          : 'verified',
     warnings,
   };
 }

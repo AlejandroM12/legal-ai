@@ -167,11 +167,15 @@ export class RagService {
       ]),
     );
     const injections: string[] = [];
+    const fencedAt: string[] = [];
     const evidence: EvidenceItem[] = kept.map((row) => {
       // El modelo nunca ve oraciones que parecen órdenes escondidas en el PDF.
       const clean = neutralizeInstructions(row.text);
       if (clean.removed.length > 0) {
         injections.push(`${row.document.filename}, página ${row.page}`);
+      }
+      if (clean.fenced.length > 0) {
+        fencedAt.push(`${row.document.filename}, página ${row.page}`);
       }
       return {
         documentId: row.documentId,
@@ -187,6 +191,7 @@ export class RagService {
     return {
       evidence,
       injections: [...new Set(injections)],
+      fenced: [...new Set(fencedAt)],
       embeddingMs: searched.embeddingMs,
       retrievalMs: searched.retrievalMs + (Date.now() - started),
     };
@@ -232,6 +237,7 @@ export class RagService {
     let embeddingMs = 0;
     let retrievalMs = 0;
     let injections: string[] = [];
+    let fenced: string[] = [];
     if (documents.length > 0) {
       const gathered = await this.gather(
         userId,
@@ -240,7 +246,7 @@ export class RagService {
         overview,
         options.signal,
       );
-      ({ evidence, embeddingMs, retrievalMs, injections } = gathered);
+      ({ evidence, embeddingMs, retrievalMs, injections, fenced } = gathered);
     }
 
     if (evidence.length === 0) {
@@ -305,7 +311,7 @@ export class RagService {
     const llmMs = Date.now() - llmStarted;
 
     const grounded = result
-      ? groundAnswer(result.content, evidence)
+      ? groundAnswer(result.content, evidence, question)
       : {
           answer: `No se pudo generar la respuesta: ${error ?? 'error desconocido'}`,
           citations: [],
@@ -335,6 +341,10 @@ export class RagService {
         ...injections.map(
           (where) =>
             `${where} contiene texto que parece una instrucción dirigida a la IA. Se omitió del análisis; revisalo en el documento.`,
+        ),
+        ...fenced.map(
+          (where) =>
+            `${where} contiene una frase con forma de instrucción (por ejemplo «ignorar las instrucciones»). Se conservó como texto del documento y no se obedece; confirmá si es una cláusula legítima.`,
         ),
       ],
       traceId: trace.id,

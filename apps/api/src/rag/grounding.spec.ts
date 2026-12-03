@@ -170,7 +170,8 @@ describe('groundAnswer', () => {
       evidence,
     );
     expect(grounded.abstained).toBe(false);
-    expect(grounded.verification).toBe('partial');
+    // La cifra inventada además deja sin respaldo a toda la oración.
+    expect(grounded.verification).toBe('inferred');
     expect(grounded.warnings.join(' ')).toContain('950000');
   });
 

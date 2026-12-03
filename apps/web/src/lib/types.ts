@@ -45,7 +45,7 @@ export interface Citation {
   quoteEnd: number | null;
 }
 
-export type Verification = "verified" | "partial" | "unverified";
+export type Verification = "verified" | "inferred" | "partial" | "unverified";
 
 export interface MessageRecord {
   id: string;

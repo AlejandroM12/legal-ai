@@ -76,6 +76,8 @@ export function Message({ message, isLast, busy, activeChunk, onOpenCitation, on
           <span className="badge badge-warn">Sin respaldo en los documentos</span>
         ) : message.verification === "verified" ? (
           <span className="badge badge-ok">Cita textual verificada</span>
+        ) : message.verification === "inferred" ? (
+          <span className="badge badge-warn">Incluye una deducción</span>
         ) : message.verification === "partial" ? (
           <span className="badge badge-warn">Verificación parcial</span>
         ) : null}
