@@ -17,7 +17,10 @@
     "db:deploy": "npm run prisma:deploy -w @legal-ai/api",
     "ocr:setup": "npm run ocr:setup -w @legal-ai/api",
     "doctor": "node scripts/doctor.mjs",
-    "test:e2e": "npm run test:e2e --workspaces --if-present"
+    "test:e2e": "npm run test:e2e --workspaces --if-present",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs",
+    "test:scripts": "node --test scripts/backup-crypto.test.mjs scripts/ops.test.mjs"
   },
   "engines": {
     "node": ">=20"

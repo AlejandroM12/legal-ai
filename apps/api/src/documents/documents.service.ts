@@ -1,3 +1,4 @@
+import { resolveStoredFile } from '../common/stored-file';
 import {
   BadRequestException,
   Inject,
@@ -175,10 +176,17 @@ export class DocumentsService {
     }));
   }
 
+  private fileOf(document: { storagePath: string }) {
+    return resolveStoredFile(
+      document.storagePath,
+      this.config.get<string>('STORAGE_DIR') ?? './storage',
+    );
+  }
+
   /** El PDF original, para el visor. Solo el dueño puede leerlo. */
   async file(userId: string, id: string) {
     const document = await this.requireOwned(userId, id);
-    return { document, stream: createReadStream(document.storagePath) };
+    return { document, stream: createReadStream(this.fileOf(document)) };
   }
 
   async reprocess(userId: string, id: string) {
@@ -196,16 +204,24 @@ export class DocumentsService {
     });
   }
 
-  /** Reindexa los documentos cuyo modelo de embeddings ya no es el configurado. */
-  async reindexStale(userId: string) {
+  /**
+   * Reindexa los documentos cuyo modelo de embeddings ya no es el configurado.
+   * Con `all` reindexa todos: sirve para reconstruir los vectores desde los
+   * PDF originales después de restaurar un backup sin la base vectorial.
+   */
+  async reindexStale(userId: string, all = false) {
     const documents = await this.prisma.document.findMany({
       where: {
         userId,
         status: 'PROCESSED',
-        OR: [
-          { embeddingModel: null },
-          { embeddingModel: { not: this.embeddings.signature } },
-        ],
+        ...(all
+          ? {}
+          : {
+              OR: [
+                { embeddingModel: null },
+                { embeddingModel: { not: this.embeddings.signature } },
+              ],
+            }),
       },
       select: { id: true },
     });
@@ -223,7 +239,7 @@ export class DocumentsService {
     const document = await this.requireOwned(userId, id);
     await this.vectors.deleteByDocument(id, userId);
     await this.prisma.document.delete({ where: { id } });
-    await unlink(document.storagePath).catch(() => undefined);
+    await unlink(this.fileOf(document)).catch(() => undefined);
     await this.audit.log(userId, 'delete', 'document', id);
     return { ok: true };
   }

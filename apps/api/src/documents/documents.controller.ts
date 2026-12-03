@@ -52,8 +52,8 @@ export class DocumentsController {
   }
 
   @Post('reindex-stale')
-  reindexStale(@CurrentUser() user: Authed) {
-    return this.documents.reindexStale(user.userId);
+  reindexStale(@CurrentUser() user: Authed, @Query('all') all?: string) {
+    return this.documents.reindexStale(user.userId, all === 'true');
   }
 
   @Post(':id/reprocess')

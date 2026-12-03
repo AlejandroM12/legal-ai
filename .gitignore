@@ -19,3 +19,10 @@ ocr-data/
 
 # pdf.js copiado por apps/web/scripts/copy-pdfjs.mjs
 apps/web/public/pdfjs/
+
+# Backups locales: contienen documentos legales, nunca se versionan
+backups/
+*.tar.gz
+*.tar.gz.enc
+*.dump
+*.snapshot

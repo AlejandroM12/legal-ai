@@ -1,3 +1,4 @@
+import { resolveStoredFile } from '../common/stored-file';
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
@@ -94,7 +95,12 @@ export class IngestionService implements OnModuleInit {
     const newIds: string[] = [];
     let uploaded = false;
     try {
-      const buffer = await readFile(document.storagePath);
+      const buffer = await readFile(
+        resolveStoredFile(
+          document.storagePath,
+          this.config.get<string>('STORAGE_DIR') ?? './storage',
+        ),
+      );
       const pages = await this.parsePdf(buffer, {
         maxPages: Number(this.config.get('MAX_PDF_PAGES') ?? 1000),
         maxOcrPages: Number(this.config.get('MAX_OCR_PAGES') ?? 80),

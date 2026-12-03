@@ -20,6 +20,8 @@ import { configureApp } from '../src/app.setup';
 import { PageText } from '../src/ingestion/chunker';
 import { PDF_PARSER } from '../src/ingestion/pdf-parser';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { VECTOR_STORE } from '../src/retrieval/vector.tokens';
+import { VectorStore } from '../src/retrieval/vector-store';
 
 const root = join(__dirname, '..');
 const fixtures = join(root, 'eval', 'fixtures');
@@ -777,6 +779,48 @@ describe('API', () => {
         .set(auth(user))
         .send({ question: '¿Cuál es el alquiler mensual?' });
       expect((ask.body as { abstained: boolean }).abstained).toBe(false);
+    }, 60_000);
+
+    it('reconstruye los vectores perdidos desde los PDF con reindex-stale?all=true', async () => {
+      const user = await signup('rebuild');
+      const doc = await upload(user, 'contrato-locacion.pdf');
+      await waitFor(user, doc.id, ['PROCESSED']);
+      const vectors = app.get<VectorStore>(VECTOR_STORE);
+      const probe = () =>
+        vectors.search(
+          embedText('alquiler mensual', 64),
+          { userId: user.id },
+          5,
+          0,
+        );
+
+      expect((await probe()).length).toBeGreaterThan(0);
+      // Se pierde la base vectorial (por ejemplo, al restaurar un backup sin ella).
+      await vectors.deleteByDocument(doc.id, user.id);
+      expect(await probe()).toHaveLength(0);
+      // La búsqueda léxica en PostgreSQL sigue respondiendo mientras tanto.
+      const degraded = await request(app.getHttpServer())
+        .post(`/documents/${doc.id}/ask`)
+        .set(auth(user))
+        .send({ question: '¿Cuál es el alquiler mensual?' });
+      expect((degraded.body as { abstained: boolean }).abstained).toBe(false);
+
+      // El reindexado normal no lo ve: el índice figura vigente.
+      const stale = await request(app.getHttpServer())
+        .post('/documents/reindex-stale')
+        .set(auth(user))
+        .expect(201);
+      expect((stale.body as { queued: number }).queued).toBe(0);
+
+      const all = await request(app.getHttpServer())
+        .post('/documents/reindex-stale?all=true')
+        .set(auth(user))
+        .expect(201);
+      expect((all.body as { queued: number }).queued).toBe(1);
+      for (let i = 0; i < 80 && (await probe()).length === 0; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      expect((await probe()).length).toBeGreaterThan(0);
     }, 60_000);
   });
 
