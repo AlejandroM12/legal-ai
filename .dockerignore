@@ -1,0 +1,21 @@
+# Nada de esto debe entrar a una imagen: son artefactos locales o datos privados.
+.git
+.github
+**/node_modules
+**/dist
+**/.next
+**/.next-e2e
+**/.turbo
+**/*.tsbuildinfo
+**/test-results
+**/playwright-report
+**/coverage
+**/*.log
+.env
+.env.*
+!.env.example
+# PDF subidos por los usuarios y datos del OCR instalado en el host
+apps/api/storage
+apps/api/ocr-data
+**/*.traineddata
+docs

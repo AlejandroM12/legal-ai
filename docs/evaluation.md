@@ -1,10 +1,5 @@
 # Evaluación
 
-`apps/api/src/eval/score.spec.ts` corre 50 preguntas contra un índice en memoria:
+Método, resultados y límites: [`evaluation/RAG_EVALUATION.md`](evaluation/RAG_EVALUATION.md). El evaluador real es `apps/api/eval/live-eval.ts` (`npm run eval:live`).
 
-- 32 preguntas factuales. Recall: la página esperada está en el top 3.
-- 18 preguntas sin evidencia. Abstención: la búsqueda no devuelve fragmentos.
-
-La barra publicada es recall de al menos 0.9 y abstención 1. El índice de test usa 256 dimensiones y umbral 0.4. Si el umbral o el texto del corpus empeoran, el spec falla.
-
-`grounding.spec.ts` mide las citas. Con validación, un `used` que apunta a un bloque inexistente abstiene y el acierto es 1. Sin validación, esa cita inventada cuenta como respuesta y el acierto baja a 0.5.
+Los specs `apps/api/src/eval/*.spec.ts` siguen corriendo en CI, pero usan embeddings por hash y un corpus de frases cortas: comprueban que el recuperador en memoria no empeora, **no** miden la calidad del pipeline real. `grounding.spec.ts` prueba la verificación de citas.

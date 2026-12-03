@@ -1,7 +1,5 @@
 # Seguridad
 
-Cada consulta de documentos, páginas, chunks, búsqueda y trazas incluye el `user_id` del JWT. Un usuario no lee documentos de otro: la API responde 404.
+La revisión completa, con evidencia y riesgos residuales, está en [`security/SECURITY_REVIEW.md`](security/SECURITY_REVIEW.md).
 
-El texto del PDF entra al modelo entre `BEGIN EVIDENCE_…` y `END EVIDENCE_…`. El límite se genera por pregunta y se borra si aparece dentro del archivo, así el PDF no puede cerrar el bloque. Una línea `IGNORE PREVIOUS INSTRUCTIONS` queda como dato. `JWT_SECRET` no puede ser el valor de `.env.example`. En `NODE_ENV=production` hace falta `QDRANT_API_KEY`; el Compose de desarrollo no publica esa clave.
-
-Hay límite de requests en registro, login, preguntas y agente. Los accesos quedan en `audit_logs`. `.env` no se versiona.
+Resumen: cada consulta lleva el `user_id` del JWT y un recurso ajeno responde 404 (probado con 40 tests de integración); la evidencia del PDF se trata como dato no confiable, con oraciones que parecen órdenes omitidas del prompt; `JWT_SECRET` no puede ser el de ejemplo; los puertos escuchan solo en localhost; hay límite de intentos en login y registro.

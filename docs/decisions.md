@@ -12,9 +12,9 @@ PostgreSQL guarda el documento, el texto por página y el chunk. Qdrant guarda e
 
 El agente es un loop con tool calling nativo y un tope de iteraciones. El runtime queda a la vista. Un framework entra si el estado del agente lo pide.
 
-## Chunks de tamaño fijo
+## Chunks por cláusula
 
-La ventana es de 1200 caracteres con overlap 150, y cada chunk guarda la página. Es determinística y se puede evaluar. Un corte por artículo sería una optimización medida contra el recall, no el primer diseño.
+Antes: ventana fija de 1200 caracteres. Una ventana contenía hasta tres cláusulas y el modelo citaba la página equivocada. Ahora una cláusula o artículo es un fragmento; las unidades largas se parten por oraciones con solapamiento, y un título suelto se pega al párrafo siguiente. Cada bloque lleva el título del documento como contexto. Medido en `evaluation/RAG_EVALUATION.md`.
 
 ## JWT y localStorage
 
@@ -22,8 +22,16 @@ El token vive en `localStorage` porque la app es local y el cliente es un Bearer
 
 ## Ingesta en el proceso de la API
 
-No hay una cola aparte. El alta responde y el procesamiento sigue en el mismo proceso. Al arrancar se retoman los documentos trabados. Una cola entra cuando haya más de una instancia.
+No hay una cola externa: una cola en memoria procesa un PDF a la vez (el OCR y los embeddings compiten por la CPU). La reindexación sube vectores nuevos, cambia PostgreSQL en una transacción y borra los viejos, así un fallo no deja el documento sin índice. Al arrancar se retoman los documentos trabados. Una cola externa entra cuando haya más de una instancia.
 
 ## Mock en CI
 
 Los tests usan `AI_PROVIDER=mock` y `VECTOR_STORE=memory`. El workflow no descarga un modelo.
+
+## Citas verificadas por el sistema
+
+El modelo no decide qué es una cita: copia una frase y la API comprueba que exista en el bloque indicado, ignorando mayúsculas, tildes y puntuación pero no palabras. Es más estricto que confiar en el número de bloque (que dejaba pasar una página equivocada) y más barato que un segundo modelo verificador.
+
+## Búsqueda híbrida
+
+Un embedding multilingüe pequeño diluye términos exactos (artículos, montos). PostgreSQL ya está en el stack, así que el texto completo no suma servicios. Fusión por rango (RRF) para no mezclar escalas. Reranking: no se agregó porque no se observaron fallos de orden.

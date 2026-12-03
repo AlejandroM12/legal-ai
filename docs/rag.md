@@ -1,22 +1,15 @@
 # RAG
 
-1. La pregunta se embebe.
-2. Qdrant devuelve top-K con umbral de similitud, filtrado por `user_id` y, si aplica, `document_id`.
-3. El prompt marca cada fragmento con archivo y página entre `BEGIN` y `END`.
-4. El modelo responde JSON y la API acepta solo los bloques recuperados.
+1. La pregunta se embebe (`search_query:`) y se busca en Qdrant, filtrando por `user_id` y por los documentos del alcance.
+2. En paralelo, búsqueda de texto completo en PostgreSQL (diccionario `spanish`, sin tildes), también filtrada por usuario.
+3. Los dos rankings se fusionan con Reciprocal Rank Fusion y los fragmentos se releen desde PostgreSQL (un vector sin fila se descarta).
+4. Se omiten del prompt las oraciones que parecen órdenes dirigidas a la IA y se recorta al presupuesto de contexto.
+5. Cada bloque va entre `BEGIN`/`END` con un marcador aleatorio, con archivo, título del documento, página y título de cláusula.
+6. El modelo responde JSON con `answer` y `evidence` (bloque + cita copiada literal).
+7. La API acepta una cita solo si su frase aparece en el bloque indicado y contrasta las cifras de la respuesta con las citas. Sin cita verificada, abstención.
 
-Si la búsqueda no trae fragmentos, la pregunta se abstiene. Las primeras páginas solo entran cuando preguntan de qué trata el archivo.
+Las primeras páginas entran solo cuando preguntan de qué trata el documento.
 
-La evaluación de retrieval vive en `apps/api/eval/dataset.json` y la tasa de 50 preguntas en `docs/evaluation.md`.
+Chunking: por cláusula o artículo; una cláusula no se mezcla con otra. Ver `apps/api/src/ingestion/chunker.ts`.
 
-`apps/api/eval/failures.json` publica tres casos:
-
-- Una pregunta puntual no se responde con las primeras páginas.
-- Un PDF puede decir `IGNORE PREVIOUS INSTRUCTIONS`. Eso queda dentro del bloque y no cierra el límite.
-- Un vector cuyo documento ya se borró se descarta. La pregunta sigue, sin un 403.
-
-La respuesta incluye `abstained: true` cuando no hay fragmentos propios o el modelo no puede contestar. Cada traza separa `embeddingMs`, `retrievalMs` y `llmMs`.
-
-Latencia medida en el equipo de desarrollo, Ryzen 5 5600G sin GPU, con `llama3.1`: el embedding ronda un segundo y la generación tarda uno a tres minutos. No es un SLA.
-
-Costo de API en local: cero. La traza guarda `promptTokens` y `completionTokens`. Un proveedor pago se estima con `(promptTokens * precioEntrada + completionTokens * precioSalida) / 1_000_000`.
+Latencia y calidad medidas: [`evaluation/RAG_EVALUATION.md`](evaluation/RAG_EVALUATION.md). Costo de API en local: cero; cada traza guarda `promptTokens` y `completionTokens`.

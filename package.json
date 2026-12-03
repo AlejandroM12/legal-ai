@@ -16,6 +16,7 @@
     "db:migrate": "npm run prisma:migrate -w @legal-ai/api",
     "db:deploy": "npm run prisma:deploy -w @legal-ai/api",
     "ocr:setup": "npm run ocr:setup -w @legal-ai/api",
+    "doctor": "node scripts/doctor.mjs",
     "test:e2e": "npm run test:e2e --workspaces --if-present"
   },
   "engines": {
