@@ -2,19 +2,27 @@
 
 Fecha: 2026-12-03. Compara el estado inicial (`e53f44c`) con el final. Lo verificado se marca con el comando o la corrida que lo respalda; lo que no se pudo comprobar está al final.
 
-## Estado de verificación (ejecutado al cierre)
+## Estado de verificación (ejecutado al cierre de la segunda etapa, 4 de diciembre de 2026)
+
+Esta tabla reemplaza a la de la primera etapa. Lo anterior a `09103dd` figura en `INITIAL_AUDIT.md`; los hallazgos y cambios de la segunda etapa, en [`SECOND_AUDIT.md`](SECOND_AUDIT.md).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `npm run lint` (api + web) | sin errores (la API estaba en rojo al inicio) |
+| `npm run lint` (api + web) | sin errores |
 | `npm run typecheck` | sin errores |
-| `npm test` | 15 suites, **78 tests** pasan |
-| `npm run test:e2e -w @legal-ai/api` | **40 tests** de integración contra PostgreSQL real |
-| `npm run test:e2e -w @legal-ai/web` | **15 tests** Playwright (flujo, abstención, inyección, teclado, historial, aislamiento, responsive, tema, biblioteca) |
-| `npm run build` | api y web compilan |
-| `docker compose build` y `up -d` | imágenes construyen, API sana, migraciones desde una base vacía aplicadas (3 de 3) |
-| OCR dentro del contenedor Alpine | escaneo leído (`ocr 1` página) |
-| Evaluación real con Ollama | 19 preguntas: ver `docs/evaluation/RAG_EVALUATION.md` |
+| `npm test` (unitarias) | 20 suites, **137 tests** pasan |
+| `npm run test:scripts` (backup, cifrado, escáner de secretos) | **28 tests** pasan |
+| `npm run test:e2e -w @legal-ai/api` (PostgreSQL real, base `legal_ai_test`, IA simulada) | **48 tests** pasan |
+| `npm run test:e2e -w @legal-ai/web` (Playwright, IA simulada) | **39 tests** pasan: flujo, visor (tabla, columnas, rotada, numeración, escaneo), sesión, cancelación, demostración, responsive y **accesibilidad axe WCAG A/AA** en tema claro y oscuro |
+| `node scripts/secret-scan.mjs` | sin hallazgos (352 archivos versionados) |
+| `npm audit --omit=dev` | 0 críticas, **4 altas** (CLI de Prisma; ver `THREAT_MODEL.md`) |
+| `docker compose up -d --build` | las 4 imágenes construyen, API sana, migraciones aplicadas, imagen de la API sin datos ni secretos |
+| `npm run doctor` | reconoce los perfiles y los modelos |
+| Backup y restauración real | ver `docs/operations/BACKUP_RESTORE.md` (12 hashes, 9 tablas, 96 vectores, API restaurada con cita) |
+| Recorrido completo con Ollama real (capturas y video) | ver `docs/screenshots/tour-*.png` y `docs/screenshots/videos/` |
+| Evaluación real | ver `docs/evaluation/EXTENDED_RAG_EVALUATION.md` y `MODEL_BENCHMARK.md` |
+
+**No ejecutado:** el workflow de GitHub Actions (no se hizo `push`); Linux y macOS; lector de pantalla real; documentos de cientos de páginas.
 
 ## Antes y después
 
@@ -62,9 +70,9 @@ Pregunta: mediana 20 s, máxima 57 s con carga del modelo. Análisis: 115 a 135 
 1. Evaluación pequeña, sintética y ajustada sobre sus propios fallos (ver sus límites). Es una red de seguridad contra regresiones, no una garantía de calidad.
 2. No se probaron modelos alternativos de chat ni de embeddings; la configuración es la que ya traía el proyecto, con prefijos de tarea.
 3. La defensa contra inyección es heurística.
-4. El resaltado está en el texto indexado; el PDF original se muestra sin marcar.
+4. *(Resuelto en la segunda etapa: el visor marca la cita sobre el PDF original o explica por qué no puede.)*
 5. Tablas y dos columnas sin tratamiento específico; PDF largos sin medir.
-6. Sin backups, cifrado en reposo ni TLS; JWT en `localStorage`.
+6. *(Parcialmente resuelto: hay backups verificados y la sesión va en cookies HttpOnly. Siguen sin cifrado en reposo ni TLS.)*
 7. Prisma sigue en la versión 6 y `npm audit` mantiene avisos (ver `SECURITY_REVIEW.md`).
 8. El OCR se probó con una imagen sintética, no con un escaneo real.
 9. La CSP se probó en desarrollo y en el contenedor de producción solo a nivel de arranque y capturas, no con un auditor de CSP.

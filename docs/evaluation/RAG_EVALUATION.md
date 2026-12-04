@@ -1,5 +1,7 @@
 # Evaluación del pipeline RAG
 
+> **Reemplazada como referencia.** Esta evaluación (19 preguntas, 4 PDF, ajustada mirando sus propios fallos) se conserva como historial. La vigente es [`EXTENDED_RAG_EVALUATION.md`](EXTENDED_RAG_EVALUATION.md) (29 documentos, 169 preguntas, ajuste y medición separados) con [`MODEL_BENCHMARK.md`](MODEL_BENCHMARK.md).
+
 Todos los números salen de corridas reales guardadas en `docs/evaluation/results/*.json`. Ninguno está estimado.
 
 ## Qué se midió y cómo
