@@ -113,7 +113,7 @@ Ejemplo de decisión basada en datos: gemma3:4b y los modelos de 3B se descartar
 
 ## Procesamiento local vs. nube
 
-Local: el texto de los documentos nunca sale del equipo (verificable: no hay pedidos de red durante el uso), no hay costo por consulta y el secreto profesional es más simple de defender. Costo: latencia (decenas de segundos por respuesta sin GPU), una consulta a la vez, y la calidad la pone un modelo de 8B. Nube: un modelo mayor mejora el razonamiento y baja la latencia, pero el contenido de los documentos sale del equipo (hay que revisar el tratamiento de datos, la residencia y la retención) y se paga por uso. Esta arquitectura permite cambiar de proveedor sin tocar el resto (`ChatProvider`/`EmbeddingProvider`), pero **no** se hizo ni se evaluó con ninguno en la nube.
+Local: el texto de los documentos no sale del equipo (la aplicación solo habla con las direcciones locales configuradas: PostgreSQL, Qdrant y Ollama; no se auditó con un analizador de tráfico), no hay costo por consulta y el secreto profesional es más simple de defender. Costo: latencia (decenas de segundos por respuesta sin GPU), una consulta a la vez, y la calidad la pone un modelo de 8B. Nube: un modelo mayor mejora el razonamiento y baja la latencia, pero el contenido de los documentos sale del equipo (hay que revisar el tratamiento de datos, la residencia y la retención) y se paga por uso. Esta arquitectura permite cambiar de proveedor sin tocar el resto (`ChatProvider`/`EmbeddingProvider`), pero **no** se hizo ni se evaluó con ninguno en la nube.
 
 ## Limitaciones reales (decilas vos antes de que pregunten)
 
