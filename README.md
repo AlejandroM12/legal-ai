@@ -12,7 +12,7 @@ Leer contratos, actas y normas para encontrar «qué dice exactamente esto y dó
 
 ## Demo pública
 
-> **Demostración sin instalar nada:** _(el enlace se agrega aquí al desplegarla)_. Son **respuestas reales pregrabadas** con documentos ficticios, rotuladas como tales: **no ejecuta ninguna IA**, no tiene cuenta ni carga de archivos y no depende de ningún servidor. Localmente: `npm run dev:web` y abrir `/demo`.
+> **Demostración sin instalar nada:** <https://legal-ai-one-mu.vercel.app/demo>. Son **respuestas reales pregrabadas** con documentos ficticios, rotuladas como tales: **no ejecuta ninguna IA**, no tiene cuenta ni carga de archivos y no depende de ningún servidor. Localmente: `npm run dev:web` y abrir `/demo`.
 
 | Respuesta con su cita | La frase marcada sobre el PDF original |
 | --- | --- |
