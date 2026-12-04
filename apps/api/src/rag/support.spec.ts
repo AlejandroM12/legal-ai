@@ -111,3 +111,56 @@ describe('assessSupport', () => {
     expect(report.warnings.join(' ')).toMatch(/cifras distintas/);
   });
 });
+
+describe('assessSupport: la pregunta nombra a una parte', () => {
+  const quote = 'El alquiler mensual se fija en $800.000.';
+  const base = {
+    question:
+      'Para el inquilino Romina Ejemplo Muestra, ¿cuánto se paga por mes?',
+    answer: 'Se pagan $800.000 por mes.',
+    retrieved: [{ text: quote }],
+  };
+
+  it('avisa si las citas salen de un documento que no menciona a esa parte', () => {
+    const report = assessSupport({
+      ...base,
+      citations: [
+        {
+          quote,
+          text: quote,
+          documentId: 'otro',
+          filename: 'locacion-vivienda-b.pdf',
+          context: 'locacion vivienda b. Entre Hernán Prueba y Pablo Muestra',
+        },
+      ],
+    });
+    expect(report.warnings.join(' ')).toMatch(/Romina Ejemplo Muestra/);
+    expect(report.warnings.join(' ')).toMatch(/otro documento/);
+  });
+
+  it('no avisa si el nombre figura en el contexto del documento citado', () => {
+    const report = assessSupport({
+      ...base,
+      citations: [
+        {
+          quote,
+          text: quote,
+          documentId: 'a',
+          filename: 'locacion-vivienda-a.pdf',
+          context:
+            'locacion vivienda a. Entre Marta Gómez y Romina Ejemplo Muestra, en adelante EL LOCATARIO',
+        },
+      ],
+    });
+    expect(report.warnings.join(' ')).not.toMatch(/nombra a/);
+  });
+
+  it('no avisa cuando la pregunta no nombra a nadie', () => {
+    const report = assessSupport({
+      ...base,
+      question: '¿Cuánto se paga por mes?',
+      citations: [{ quote, text: quote, documentId: 'a' }],
+    });
+    expect(report.warnings.join(' ')).not.toMatch(/nombra a/);
+  });
+});

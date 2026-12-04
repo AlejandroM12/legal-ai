@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { cpus } from 'os';
 import {
   ChatMessage,
   ChatOptions,
@@ -51,7 +52,9 @@ interface OllamaChatChunk {
 }
 
 @Injectable()
-export class OllamaProvider implements EmbeddingProvider, ChatProvider {
+export class OllamaProvider
+  implements EmbeddingProvider, ChatProvider, OnApplicationBootstrap
+{
   private readonly logger = new Logger(OllamaProvider.name);
   private currentModel: string;
   readonly dimensions: number;
@@ -62,6 +65,8 @@ export class OllamaProvider implements EmbeddingProvider, ChatProvider {
   private readonly numCtx: number;
   private readonly temperature: number;
   private readonly keepAlive: string;
+  private readonly warmupEnabled: boolean;
+  private readonly numThread: number | undefined;
   private readonly batchSize: number;
   private readonly queryPrefix: string;
   private readonly documentPrefix: string;
@@ -80,6 +85,16 @@ export class OllamaProvider implements EmbeddingProvider, ChatProvider {
     this.numCtx = Number(config.get('OLLAMA_NUM_CTX') ?? 6144);
     this.temperature = Number(config.get('CHAT_TEMPERATURE') ?? 0.1);
     this.keepAlive = config.get<string>('OLLAMA_KEEP_ALIVE') ?? '10m';
+    this.warmupEnabled = config.get<string>('OLLAMA_WARMUP') !== 'false';
+    // "logical" = todos los hilos lógicos. Ollama por defecto usa menos (en un Ryzen 5 5600G,
+    // 12 hilos dieron ~30 % más de lectura del prompt que el valor automático).
+    const threads = config.get<string>('OLLAMA_NUM_THREAD');
+    this.numThread =
+      threads === 'logical'
+        ? cpus().length
+        : threads && Number(threads) > 0
+          ? Number(threads)
+          : undefined;
     this.batchSize = Number(config.get('EMBED_BATCH_SIZE') ?? 16);
     this.chatGate = new Gate(Number(config.get('CHAT_CONCURRENCY') ?? 1));
     // nomic-embed-text se entrenó con prefijos de tarea; sin ellos rinde peor.
@@ -93,6 +108,46 @@ export class OllamaProvider implements EmbeddingProvider, ChatProvider {
     this.signature = `${this.embeddingModel}|${this.dimensions}|${this.queryPrefix ? 'prefix' : 'plain'}`;
   }
 
+  /**
+   * Carga los modelos en memoria al arrancar para que la primera pregunta no pague la
+   * carga en frío (11 a 21 s medidos en el equipo de referencia). No bloquea el arranque
+   * ni falla si Ollama todavía no está. Se apaga con OLLAMA_WARMUP=false.
+   */
+  onApplicationBootstrap() {
+    if (this.warmupEnabled) void this.warmUp();
+  }
+
+  async warmUp() {
+    const post = async (path: string, body: object) => {
+      try {
+        const response = await fetch(`${this.baseUrl}${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...body, keep_alive: this.keepAlive }),
+          signal: AbortSignal.timeout(this.timeoutMs),
+        });
+        return response.ok;
+      } catch (error) {
+        this.logger.debug(
+          `Calentamiento omitido (${path}): ${(error as Error).message}`,
+        );
+        return false;
+      }
+    };
+    // Primero los embeddings (livianos); después el modelo de chat, con el mismo contexto de uso.
+    const embeddings = await post('/api/embed', {
+      model: this.embeddingModel,
+      input: [''],
+    });
+    const chat = await post('/api/generate', {
+      model: this.currentModel,
+      prompt: '',
+      stream: false,
+      options: this.modelOptions(),
+    });
+    return { embeddings, chat };
+  }
+
   /** Modelo de chat en uso. Puede cambiarse en caliente desde Configuración. */
   get model() {
     return this.currentModel;
@@ -100,6 +155,17 @@ export class OllamaProvider implements EmbeddingProvider, ChatProvider {
 
   useChatModel(name: string) {
     this.currentModel = name;
+  }
+
+  /**
+   * Opciones del modelo. Tienen que ser las mismas en el calentamiento y en cada pregunta:
+   * si cambian, Ollama descarta el modelo cargado y lo vuelve a cargar.
+   */
+  private modelOptions() {
+    return {
+      num_ctx: this.numCtx,
+      ...(this.numThread ? { num_thread: this.numThread } : {}),
+    };
   }
 
   private signalFor(external?: AbortSignal) {
@@ -182,7 +248,7 @@ export class OllamaProvider implements EmbeddingProvider, ChatProvider {
         model: this.model,
         stream: streaming,
         keep_alive: this.keepAlive,
-        options: { num_ctx: this.numCtx, temperature: this.temperature },
+        options: { ...this.modelOptions(), temperature: this.temperature },
         ...(tools?.length ? {} : { format: 'json' }),
         messages: messages.map((message) => ({
           role: message.role,

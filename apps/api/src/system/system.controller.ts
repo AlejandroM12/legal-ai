@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Body,
   Controller,
   Get,
@@ -14,7 +15,9 @@ import { CHAT_PROVIDER, EMBEDDING_PROVIDER } from '../ai/ai.tokens';
 import { ChatProvider, EmbeddingProvider } from '../ai/ai.types';
 import { OllamaStatusService, isInstalled } from '../ai/ollama-status.service';
 import { OllamaProvider } from '../ai/ollama.provider';
+import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PROFILES, activeProfile } from '../common/profiles';
 import { PrismaService } from '../prisma/prisma.service';
 import { VECTOR_STORE } from '../retrieval/vector.tokens';
 import { VectorStore } from '../retrieval/vector-store';
@@ -93,9 +96,15 @@ export class SystemController {
         'Con menos de 12 GB de RAM conviene un modelo de 3B (por ejemplo llama3.2:3b) y cerrar otras aplicaciones.',
       );
     }
+    const profile = activeProfile();
     return {
       database,
       vectorStore,
+      profile: {
+        name: profile,
+        label: PROFILES[profile].label,
+        description: PROFILES[profile].description,
+      },
       ollama: {
         ...ollama,
         host: this.ollama.host,
@@ -140,7 +149,16 @@ export class SystemController {
   /** Cambia el modelo de chat hasta que se reinicie la API. Solo entre los instalados. */
   @Post('system/chat-model')
   @UseGuards(JwtAuthGuard)
-  async setChatModel(@Body() body: ChatModelDto) {
+  async setChatModel(
+    @CurrentUser() user: { userId: string; email: string },
+    @Body() body: ChatModelDto,
+  ) {
+    // El modelo es global del servidor: no lo cambia cualquier usuario.
+    if (!(await this.isAdmin(user))) {
+      throw new ForbiddenException(
+        'Solo el administrador puede cambiar el modelo del servidor.',
+      );
+    }
     if (this.mockProvider()) {
       throw new BadRequestException('El proveedor de prueba no tiene modelos.');
     }
@@ -157,6 +175,23 @@ export class SystemController {
     }
     this.provider.useChatModel(wanted.name);
     return { chatModel: wanted.name };
+  }
+
+  /**
+   * Administrador: quien figure en ADMIN_EMAILS. Sin esa variable, la cuenta más
+   * antigua (el dueño de una instalación local de una sola persona).
+   */
+  private async isAdmin(user: { userId: string; email: string }) {
+    const listed = (this.config.get<string>('ADMIN_EMAILS') ?? '')
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean);
+    if (listed.length > 0) return listed.includes(user.email.toLowerCase());
+    const owner = await this.prisma.user.findFirst({
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    });
+    return owner?.id === user.userId;
   }
 
   private mockProvider() {

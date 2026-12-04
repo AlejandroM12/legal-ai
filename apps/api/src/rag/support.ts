@@ -80,7 +80,14 @@ function sentencesOf(text: string) {
 export interface SupportInput {
   question: string;
   answer: string;
-  citations: { quote: string; text: string; documentId: string }[];
+  citations: {
+    quote: string;
+    text: string;
+    documentId: string;
+    filename?: string;
+    /** Título y partes del documento tal como se indexaron con el fragmento. */
+    context?: string | null;
+  }[];
   /** Todo lo recuperado, no solo lo citado. */
   retrieved: { text: string }[];
 }
@@ -176,6 +183,24 @@ export function assessSupport(input: SupportInput): SupportReport {
   if (negated && !answerNegated) {
     warnings.push(
       'La cita contiene una negación o una excepción que la respuesta no refleja. Puede estar invirtiendo el sentido.',
+    );
+  }
+
+  // La pregunta nombra a una parte (por ejemplo "el locatario Romina Ejemplo Muestra") y las citas
+  // salen de un documento que no la menciona: la respuesta puede ser de otro contrato parecido.
+  const sources = normalizeForMatch(
+    input.citations
+      .map((c) => `${c.quote} ${c.text} ${c.context ?? ''} ${c.filename ?? ''}`)
+      .join(' '),
+  );
+  const askedNames = [
+    ...new Set(
+      input.question.match(/\p{Lu}\p{L}{2,}(?:\s+\p{Lu}\p{L}{2,})+/gu) ?? [],
+    ),
+  ].filter((name) => !sources.includes(normalizeForMatch(name)));
+  if (askedNames.length > 0 && input.citations.length > 0) {
+    warnings.push(
+      `La pregunta nombra a «${askedNames[0]}», pero las citas salen de documentos que no lo mencionan. Puede estar respondiendo sobre otro documento: verificá a cuál corresponde.`,
     );
   }
 

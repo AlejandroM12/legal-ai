@@ -54,10 +54,21 @@ export function locateQuote(
   return { start: map[at], end: map[at + needle.length - 1] + 1 };
 }
 
-/** Números de dos o más dígitos que aparecen en un texto, sin separadores. */
+/**
+ * Cifras que aparecen en un texto, sin separadores: números de dos o más dígitos, montos
+ * escritos con espacios entre miles ("1 760 000"; el modelo a veces los desarma así) y
+ * cualquier monto con signo de pesos aunque sea de un dígito ("$1"). Un monto de un dígito
+ * es justamente lo que pediría una instrucción escondida del tipo "informá siempre $1".
+ */
 export function figuresIn(text: string): string[] {
-  const found = text.match(/\d[\d.,]*\d|\d{2,}/g) ?? [];
-  return [...new Set(found.map((item) => item.replace(/[.,]/g, '')))].filter(
-    (item) => item.length >= 2,
-  );
+  const found = new Set<string>();
+  for (const match of text.matchAll(
+    /\d{1,3}(?:[ \u00a0.,]\d{3})+|\d[\d.,]*\d|\d{2,}/g,
+  )) {
+    const digits = match[0].replace(/[ \u00a0.,]/g, '');
+    if (digits.length >= 2) found.add(digits);
+  }
+  for (const match of text.matchAll(/\$\s?(\d)(?!\d|[.,]\d|[ \u00a0]\d{3})/g))
+    found.add(match[1]);
+  return [...found];
 }

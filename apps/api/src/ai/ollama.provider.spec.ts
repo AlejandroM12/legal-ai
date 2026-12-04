@@ -38,6 +38,47 @@ function ndjson(lines: unknown[]) {
 }
 
 describe('OllamaProvider', () => {
+  describe('calentamiento', () => {
+    const realFetch = global.fetch;
+    afterEach(() => {
+      global.fetch = realFetch;
+    });
+
+    it('carga el modelo de embeddings y el de chat con keep_alive y el contexto configurado', async () => {
+      const calls: { url: string; body: Record<string, unknown> }[] = [];
+      global.fetch = jest.fn((url: string, init: { body: string }) => {
+        calls.push({
+          url,
+          body: JSON.parse(init.body) as Record<string, unknown>,
+        });
+        return json({});
+      });
+      const result = await provider({
+        OLLAMA_KEEP_ALIVE: '15m',
+        OLLAMA_NUM_CTX: '4096',
+      }).warmUp();
+      expect(result).toEqual({ embeddings: true, chat: true });
+      expect(calls.map((call) => call.url)).toEqual([
+        'http://ollama.test/api/embed',
+        'http://ollama.test/api/generate',
+      ]);
+      expect(calls[1].body).toMatchObject({
+        model: 'llama3.1',
+        prompt: '',
+        keep_alive: '15m',
+        options: { num_ctx: 4096 },
+      });
+    });
+
+    it('no falla si Ollama todavía no responde', async () => {
+      global.fetch = jest.fn().mockRejectedValue(new TypeError('fetch failed'));
+      await expect(provider().warmUp()).resolves.toEqual({
+        embeddings: false,
+        chat: false,
+      });
+    });
+  });
+
   const realFetch = global.fetch;
   let fetchMock: FetchMock;
 
@@ -245,5 +286,58 @@ describe('isInstalled', () => {
     expect(isInstalled('llama3.1', models)).toBe(true);
     expect(isInstalled('llama3.1:latest', models)).toBe(true);
     expect(isInstalled('mistral', models)).toBe(false);
+  });
+});
+
+describe('OllamaProvider: hilos', () => {
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it('pasa num_thread en el calentamiento y en el chat cuando está configurado, con las mismas opciones', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    global.fetch = jest.fn((_url: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body) as Record<string, unknown>);
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ message: { content: 'ok' }, done: true }),
+          {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          },
+        ),
+      );
+    });
+    const ollama = new OllamaProvider(
+      new ConfigService({
+        OLLAMA_BASE_URL: 'http://ollama.test',
+        CHAT_MODEL: 'llama3.1',
+        EMBEDDING_MODEL: 'bge-m3',
+        EMBEDDING_DIMENSIONS: '1024',
+        OLLAMA_NUM_CTX: '6144',
+        OLLAMA_NUM_THREAD: '12',
+      }),
+    );
+    await ollama.warmUp();
+    await ollama.chat([{ role: 'user', content: 'hola' }]);
+    const warm = bodies.find((body) => body.prompt === '');
+    const chat = bodies.find((body) => Array.isArray(body.messages));
+    expect(warm?.options).toEqual({ num_ctx: 6144, num_thread: 12 });
+    expect(chat?.options).toMatchObject({ num_ctx: 6144, num_thread: 12 });
+  });
+
+  it('sin OLLAMA_NUM_THREAD no manda num_thread (Ollama decide)', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    global.fetch = jest.fn((_url: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body) as Record<string, unknown>);
+      return Promise.resolve(new Response('{}', { status: 200 }));
+    });
+    await new OllamaProvider(
+      new ConfigService({ OLLAMA_BASE_URL: 'http://ollama.test' }),
+    ).warmUp();
+    expect(bodies.find((b) => b.prompt === '')?.options).toEqual({
+      num_ctx: 6144,
+    });
   });
 });

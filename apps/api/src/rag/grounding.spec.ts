@@ -4,6 +4,7 @@ import {
   asksForOverview,
   extractAnswerText,
   groundAnswer,
+  isAbstentionText,
   type EvidenceItem,
 } from './grounding';
 
@@ -204,5 +205,27 @@ describe('extractAnswerText', () => {
     ).toBe('Dice "hola"\ny sigue');
     expect(extractAnswerText('{"answer":"Caf\\u00e9')).toBe('Café');
     expect(extractAnswerText('{"answer":"incompleto \\')).toBe('incompleto ');
+  });
+});
+
+describe('isAbstentionText (ausencia dicha después de enumerar)', () => {
+  it('trata como abstención "X e Y son las partes, pero no se menciona al garante"', () => {
+    expect(
+      isAbstentionText(
+        'El locador y el locatario son las partes del contrato, pero no se menciona quién es el garante.',
+      ),
+    ).toBe(true);
+  });
+
+  it('no descarta una respuesta con cifras que además aclara algo', () => {
+    expect(
+      isAbstentionText(
+        'El alquiler es de $800.000 mensuales. No se menciona la actualización.',
+      ),
+    ).toBe(false);
+  });
+
+  it('no confunde una respuesta afirmativa', () => {
+    expect(isAbstentionText('El locatario es Pablo Muestra Ríos.')).toBe(false);
   });
 });

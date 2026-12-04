@@ -1,0 +1,36 @@
+{
+  "rapido": {
+    "label": "Rápido",
+    "experimental": true,
+    "description": "3 fragmentos, contexto de 4.096 tokens y citas de hasta 160 caracteres. La espera hasta el primer token es proporcional a los tokens del prompt (en el equipo de referencia, ~1.000 tokens tardan ~21 s y ~1.600 tokens ~39 s), así que con fragmentos de ~1.200 caracteres un prompt más corto responde antes. Experimental: en la evaluación de prueba, con documentos cortos, no redujo la latencia de punta a punta (20,7 s contra 19,2 s) y la exactitud fue la misma (87 %). Con menos fragmentos, una comparación entre documentos puede quedar sin uno de ellos.",
+    "settings": {
+      "CHAT_MODEL": "llama3.1",
+      "EMBEDDING_MODEL": "bge-m3",
+      "EMBEDDING_DIMENSIONS": "1024",
+      "EMBEDDING_QUERY_PREFIX": "",
+      "EMBEDDING_DOCUMENT_PREFIX": "",
+      "TOP_K": "3",
+      "OLLAMA_NUM_CTX": "4096",
+      "CONTEXT_CHAR_BUDGET": "4200",
+      "MAX_QUOTE_CHARS": "160",
+      "OLLAMA_NUM_THREAD": "logical"
+    }
+  },
+  "equilibrado": {
+    "label": "Equilibrado",
+    "experimental": false,
+    "description": "Valor por defecto: llama3.1 con embeddings bge-m3, 5 fragmentos y contexto de 6.144 tokens. En la evaluación de prueba (52 preguntas, documentos no usados para ajustar): 92 % de respuestas correctas y abstención correcta en todas las preguntas sin respuesta. bge-m3 recupera mejor que nomic-embed-text (Recall@5 sobre 29 documentos: 100 % contra 93 %).",
+    "settings": {
+      "CHAT_MODEL": "llama3.1",
+      "EMBEDDING_MODEL": "bge-m3",
+      "EMBEDDING_DIMENSIONS": "1024",
+      "EMBEDDING_QUERY_PREFIX": "",
+      "EMBEDDING_DOCUMENT_PREFIX": "",
+      "TOP_K": "5",
+      "OLLAMA_NUM_CTX": "6144",
+      "CONTEXT_CHAR_BUDGET": "7000",
+      "MAX_QUOTE_CHARS": "300",
+      "OLLAMA_NUM_THREAD": "logical"
+    }
+  }
+}

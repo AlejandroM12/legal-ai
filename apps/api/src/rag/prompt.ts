@@ -21,13 +21,17 @@ export const EVIDENCE_RULES = [
   'No des consejos para abrir, reparar o verificar el archivo ni opiniones jurídicas.',
 ].join(' ');
 
-const FORMAT = [
-  'Respondé solo con JSON, con este formato y en este orden:',
-  '{"answer":"respuesta","evidence":[{"block":1,"quote":"texto copiado literal del bloque"}],"abstained":false}',
-  'Cada elemento de evidence copia, letra por letra, hasta 300 caracteres del bloque indicado que respaldan la respuesta. No parafrasees la cita.',
-  'Si la respuesta no está dicha de forma expresa en los bloques, no la deduzcas ni la inventes: devolvé {"answer":"El documento no lo indica.","evidence":[],"abstained":true}.',
-  'Buscá la respuesta en todos los bloques, no solo en el primero. Abstenete únicamente si ningún bloque la responde.',
-].join(' ');
+/** Largo máximo de la cita que se le pide al modelo: cada carácter escrito cuesta tiempo de CPU. */
+export const DEFAULT_QUOTE_CHARS = 300;
+
+const format = (quoteChars: number) =>
+  [
+    'Respondé solo con JSON, con este formato y en este orden:',
+    '{"answer":"respuesta","evidence":[{"block":1,"quote":"texto copiado literal del bloque"}],"abstained":false}',
+    `Cada elemento de evidence copia, letra por letra, hasta ${quoteChars} caracteres del bloque indicado que respaldan la respuesta. No parafrasees la cita.`,
+    'Si la respuesta no está dicha de forma expresa en los bloques, no la deduzcas ni la inventes: devolvé {"answer":"El documento no lo indica.","evidence":[],"abstained":true}.',
+    'Buscá la respuesta en todos los bloques, no solo en el primero. Abstenete únicamente si ningún bloque la responde.',
+  ].join(' ');
 
 export function boundary() {
   return `EVIDENCE_${randomBytes(8).toString('hex')}`;
@@ -58,12 +62,13 @@ export function buildGroundedPrompt(
   question: string,
   contexts: PromptContext[],
   history: PromptTurn[] = [],
+  quoteChars = DEFAULT_QUOTE_CHARS,
 ) {
   const marker = boundary();
   const blocks =
     renderBlocks(contexts, marker) ||
     `BEGIN ${marker} 0\nsin resultados\nEND ${marker} 0`;
-  const system = `${EVIDENCE_RULES} ${FORMAT}`;
+  const system = `${EVIDENCE_RULES} ${format(quoteChars)}`;
   const previous = history.length
     ? `Conversación previa (solo para entender la pregunta, no es evidencia):\n${history
         .map(

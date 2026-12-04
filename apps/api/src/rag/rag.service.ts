@@ -20,7 +20,7 @@ import {
   extractAnswerText,
   groundAnswer,
 } from './grounding';
-import { PromptTurn, buildGroundedPrompt } from './prompt';
+import { DEFAULT_QUOTE_CHARS, PromptTurn, buildGroundedPrompt } from './prompt';
 import { neutralizeInstructions } from './injection';
 import { locateQuote } from './quote';
 
@@ -185,6 +185,7 @@ export class RagService {
         chunkId: row.id,
         heading: row.heading,
         docTitle: titleOf.get(row.documentId) ?? null,
+        context: row.context ?? null,
         text: clean.text,
       };
     });
@@ -275,7 +276,12 @@ export class RagService {
       };
     }
 
-    const prompt = buildGroundedPrompt(question, evidence, options.history);
+    const prompt = buildGroundedPrompt(
+      question,
+      evidence,
+      options.history,
+      Number(this.config.get('MAX_QUOTE_CHARS') ?? DEFAULT_QUOTE_CHARS),
+    );
     options.onStatus?.('generating');
     const llmStarted = Date.now();
     let result: Awaited<ReturnType<ChatProvider['chat']>> | null = null;
@@ -309,6 +315,11 @@ export class RagService {
       this.logger.warn(`Generación fallida: ${error}`);
     }
     const llmMs = Date.now() - llmStarted;
+    // Solo para diagnosticar por qué un modelo no cita bien. Apagado por defecto: el
+    // registro normal no guarda texto de documentos ni preguntas.
+    if (result && this.config.get('LOG_RAW_MODEL_OUTPUT') === 'true') {
+      this.logger.warn(`Salida cruda del modelo: ${result.content}`);
+    }
 
     const grounded = result
       ? groundAnswer(result.content, evidence, question)

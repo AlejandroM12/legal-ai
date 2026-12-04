@@ -3,6 +3,7 @@
  * Cubre autenticación, autorización entre usuarios (IDOR/BOLA), aislamiento
  * vectorial, citas verificadas, streaming, análisis, validación de PDF y
  * reindexación atómica. Necesita DATABASE_URL (docker compose up postgres).
+ * Con DATABASE_URL_TEST usa esa base en vez de la de la app (recomendado: npm run db:test).
  */
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -125,6 +126,9 @@ describe('API', () => {
 
   beforeAll(async () => {
     storage = mkdtempSync(join(tmpdir(), 'legal-ai-e2e-'));
+    if (process.env.DATABASE_URL_TEST) {
+      process.env.DATABASE_URL = process.env.DATABASE_URL_TEST;
+    }
     Object.assign(process.env, {
       AI_PROVIDER: 'mock',
       VECTOR_STORE: 'memory',
@@ -822,6 +826,30 @@ describe('API', () => {
       }
       expect((await probe()).length).toBeGreaterThan(0);
     }, 60_000);
+  });
+
+  describe('administración del servidor', () => {
+    it('solo el administrador puede cambiar el modelo global de chat', async () => {
+      const admin = await signup('admin');
+      const adminEmail = emails.at(-1) as string;
+      const other = await signup('no-admin');
+      process.env.ADMIN_EMAILS = adminEmail;
+      try {
+        await request(app.getHttpServer())
+          .post('/system/chat-model')
+          .set(auth(other))
+          .send({ model: 'llama3.1' })
+          .expect(403);
+        // El administrador pasa el control; con el proveedor de prueba no hay modelos que elegir.
+        await request(app.getHttpServer())
+          .post('/system/chat-model')
+          .set(auth(admin))
+          .send({ model: 'llama3.1' })
+          .expect(400);
+      } finally {
+        delete process.env.ADMIN_EMAILS;
+      }
+    });
   });
 
   describe('salud', () => {

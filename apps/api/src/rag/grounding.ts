@@ -11,6 +11,8 @@ export interface EvidenceItem {
   heading: string | null;
   /** Primera línea del documento: da contexto a un fragmento aislado. */
   docTitle?: string | null;
+  /** Título y partes del documento tal como se indexaron con el fragmento. */
+  context?: string | null;
   text: string;
 }
 
@@ -61,16 +63,26 @@ export function asksForOverview(question: string) {
   );
 }
 
-/** El modelo a veces responde "no lo indica" sin marcar abstained: se trata igual. */
+const ABSENCE_AT_START =
+  /^(el documento no (lo )?(indica|menciona|dice|especifica|contiene)|no (se )?(encuentra|encontre|menciona|indica|figura|especifica|hay (informacion|mencion))|no hay (evidencia|informacion))/;
+const ABSENCE_ANYWHERE =
+  /\b(no se (menciona|indica|especifica|establece|encuentra|dice|nombra|designa)|no figura|no hay (informacion|mencion|evidencia)|el documento no (lo )?(indica|menciona|dice|especifica|contiene))\b/;
+
+/**
+ * El modelo a veces responde "no lo indica" sin marcar abstained: se trata igual.
+ * También cuando lo dice después de enumerar lo que sí hay ("X e Y son las partes, pero
+ * no se menciona quién es el garante"): si no trae ninguna cifra, afirma que no hay respuesta.
+ * Una respuesta con cifras y una aclaración ("... No se menciona la actualización") no se
+ * descarta: tiene contenido propio.
+ */
 export function isAbstentionText(answer: string) {
   const text = answer
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .trim();
-  return /^(el documento no (lo )?(indica|menciona|dice|especifica|contiene)|no (se )?(encuentra|encontre|menciona|indica|figura|especifica|hay (informacion|mencion))|no hay (evidencia|informacion))/.test(
-    text,
-  );
+  if (ABSENCE_AT_START.test(text)) return true;
+  return ABSENCE_ANYWHERE.test(text) && !/\d/.test(text);
 }
 
 export function parseModelAnswer(raw: string): ParsedAnswer | null {

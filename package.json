@@ -20,9 +20,17 @@
     "test:e2e": "npm run test:e2e --workspaces --if-present",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
-    "test:scripts": "node --test scripts/backup-crypto.test.mjs scripts/ops.test.mjs"
+    "test:scripts": "node --test scripts/backup-crypto.test.mjs scripts/ops.test.mjs scripts/secret-scan.test.mjs",
+    "security:scan": "node scripts/secret-scan.mjs",
+    "db:test": "node scripts/setup-test-db.mjs"
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "undici": "$undici"
+  },
+  "dependencies": {
+    "undici": "7.30.3"
   }
 }
