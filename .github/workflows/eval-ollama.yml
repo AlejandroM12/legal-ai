@@ -1,0 +1,70 @@
+name: Evaluación con Ollama real
+
+# Este flujo NO corre solo y NO corre en los runners de GitHub: necesita Ollama con los
+# modelos descargados y una máquina con la RAM suficiente. Se dispara a mano y exige un
+# runner propio (self-hosted) con la etiqueta "ollama".
+#
+# Qué hace: levanta la API contra Ollama, indexa el corpus de evaluación y guarda el
+# resultado (JSON) como artefacto. No es una puerta de calidad automática: los números
+# de un modelo pequeño varían entre corridas; se comparan a ojo contra docs/evaluation/.
+
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: "Conjunto de preguntas: dev (ajuste) o test (medición final, usar una sola vez por configuración)"
+        required: true
+        default: dev
+        type: choice
+        options: [dev, test]
+      every:
+        description: "Tomar 1 de cada N preguntas (1 = todas; con un modelo de 8B toda la corrida tarda más de una hora)"
+        required: true
+        default: "2"
+      chat_model:
+        description: "Modelo de chat de Ollama"
+        required: true
+        default: llama3.1
+      embedding_model:
+        description: "Modelo de embeddings de Ollama (con sus dimensiones: bge-m3 usa 1024)"
+        required: true
+        default: bge-m3
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: [self-hosted, ollama]
+    timeout-minutes: 240
+    env:
+      JWT_SECRET: eval-local-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run build -w @legal-ai/api
+      - run: npm run ocr:setup
+      - name: Comprobar que los modelos están descargados
+        run: |
+          ollama list | grep -q "${{ inputs.chat_model }}" || { echo "Falta: ollama pull ${{ inputs.chat_model }}"; exit 1; }
+          ollama list | grep -q "${{ inputs.embedding_model }}" || { echo "Falta: ollama pull ${{ inputs.embedding_model }}"; exit 1; }
+      - name: Evaluar
+        run: >
+          node scripts/bench.mjs
+          --label "ci-${{ inputs.chat_model }}-${{ inputs.split }}"
+          --split ${{ inputs.split }}
+          --every ${{ inputs.every }}
+          --env CHAT_MODEL=${{ inputs.chat_model }}
+          --env EMBEDDING_MODEL=${{ inputs.embedding_model }}
+          --env EMBEDDING_DIMENSIONS=1024
+          --env EMBEDDING_QUERY_PREFIX=
+          --env EMBEDDING_DOCUMENT_PREFIX=
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evaluacion-${{ inputs.chat_model }}-${{ inputs.split }}
+          path: apps/api/eval/corpus/results/

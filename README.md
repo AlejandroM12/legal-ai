@@ -1,40 +1,44 @@
 # LegalAI
 
-Análisis privado de documentos legales en español. Subís PDFs, se indexan en tu computadora y les preguntás: cada respuesta trae la **cita textual** del documento y la página, y el sistema reconoce cuándo el documento no dice lo que preguntás. PostgreSQL, Qdrant y Ollama corren en local; no hace falta ningún servicio pago.
+Análisis privado de documentos legales en español. Subís PDFs, se indexan en tu computadora y les preguntás: cada respuesta trae la **frase textual** del documento y su página, que se abre **marcada sobre el PDF original**; y el sistema reconoce cuándo el documento no dice lo que preguntás. PostgreSQL, Qdrant y Ollama corren en local; no hace falta ningún servicio pago.
 
 > No es asesoramiento jurídico ni sustituye a un abogado. Es una herramienta para leer y verificar documentos más rápido.
 
-![Respuesta con cita verificada y visor](docs/screenshots/after-viewer-text-desktop.png)
+![Respuesta con su cita y la frase marcada sobre el PDF original](docs/screenshots/tour-10-cita-marcada-en-el-pdf.png)
+
+**¿Querés verlo sin instalar nada?** Abrí `/demo` (con `npm run dev:web`, sin base de datos ni Ollama): documentos ficticios y **respuestas reales pregrabadas**, rotuladas como tales. No ejecuta ninguna IA.
 
 ## Qué hace (implementado y probado)
 
-- **Citas verificadas por el sistema.** El modelo debe copiar una frase literal del fragmento; la API comprueba que exista ahí. Si no existe, la descarta. Las cifras de la respuesta se contrastan con las citas. Sin respaldo, abstención.
-- **Visor con la cita resaltada**, en el texto indexado y en el PDF original, sin salir de la conversación. Distingue página física e impresa.
-- **Búsqueda híbrida**: semántica (Qdrant) + texto completo en español sin tildes (PostgreSQL), fusionadas por rango.
-- **Chunking por cláusulas y artículos** (PRIMERA, CLÁUSULA, ARTÍCULO, 1.2…), títulos y pies repetidos fuera.
-- **OCR local** en español para escaneos.
-- **Expedientes y conversaciones** con historial, respuesta en streaming, cancelar, regenerar, copiar.
-- **Gestión de documentos**: varios PDF, arrastrar y soltar, progreso, duplicados, renombrar, mover, reintentar, reindexar, borrar con todos sus datos.
-- **Análisis**: resumen, fechas, partes, montos, cláusulas, cláusulas a revisar, cronología y comparación. Cada punto lleva cita verificada; los que no, se descartan. Exporta Markdown.
-- **Defensa contra instrucciones escondidas en un PDF** (heurística) y aviso al usuario.
-- **Diagnóstico** de Ollama y modelos, límites, concurrencia y privacidad. Tema claro y oscuro.
+- **Citas verificadas por el sistema.** El modelo debe copiar una frase literal del fragmento; la API comprueba que exista ahí y toma la página y el documento de lo recuperado, nunca del modelo. Además marca lo que una frase real **no** prueba: partes de la respuesta que las citas no cubren (*«incluye una deducción»*), nombres, meses y cifras ausentes, excepciones o negaciones omitidas, cláusulas que no existen y cifras distintas entre documentos. Sin respaldo, abstención.
+- **Visor del PDF original** (pdf.js) con la cita marcada, búsqueda dentro del PDF, zoom y modo ampliado. Si la frase no se puede ubicar (columnas raras) o la página es un escaneo, **lo dice** en vez de simular una marca. Probado con tablas, dos columnas, páginas rotadas, numeración impresa distinta de la física y escaneos.
+- **Búsqueda híbrida**: semántica (Qdrant, `bge-m3`) + texto completo en español (PostgreSQL), fusionadas por rango. Cada fragmento se indexa con el título y las partes del documento.
+- **Chunking por cláusulas y artículos**, lectura de **dos columnas** en orden, **OCR local** en español.
+- **Expedientes y conversaciones**, respuesta en streaming, cancelar, regenerar, copiar.
+- **Gestión de documentos**: varios PDF a la vez, arrastrar y soltar, progreso, duplicados, renombrar, mover, reintentar, reindexar, borrar con todos sus datos.
+- **8 herramientas de análisis** (resumen, fechas, partes, montos, cláusulas, cláusulas a revisar, cronología, comparación) con puntos citados y exportación.
+- **Defensa contra instrucciones escondidas** en un PDF en cuatro capas, sin borrar cláusulas legítimas.
+- **Sesión en cookies HttpOnly** con renovación rotativa y protección CSRF; **backup y restauración** verificados, con cifrado opcional.
+- **Perfiles** de configuración (`equilibrado`, `rapido`), calentamiento del modelo, diagnóstico de Ollama, tema claro y oscuro.
 
-## Evaluación (resumen)
+## Resultados verificables
 
-Medido con Ollama real (`llama3.1` 8B Q4) en un Ryzen 5 5600G sin GPU, sobre 4 PDF sintéticos. Detalle, método y límites en [`docs/evaluation/RAG_EVALUATION.md`](docs/evaluation/RAG_EVALUATION.md).
+Medido con Ollama real en un Ryzen 5 5600G, 15 GB de RAM, **sin GPU**, sobre un corpus propio de 29 documentos y 169 preguntas, con documentos de ajuste y de medición **separados**. Método y límites en [`docs/evaluation/EXTENDED_RAG_EVALUATION.md`](docs/evaluation/EXTENDED_RAG_EVALUATION.md); modelos y velocidad en [`docs/evaluation/MODEL_BENCHMARK.md`](docs/evaluation/MODEL_BENCHMARK.md).
 
-| Medida | Antes | Después |
+| | Valor | Contexto |
 | --- | --- | --- |
-| Cita en la página correcta | 50 % | 100 % |
-| El texto citado contiene la respuesta | 50 % | 100 % |
-| Abstención ante preguntas sin respuesta | 0 de 5 | 5 de 5 |
-| Resiste una instrucción escondida en el PDF | 1 de 2 | 2 de 2 |
+| Recuperación sobre 29 documentos, sin decir cuál (Recall@5) | **100 %** (antes 73 %) | `bge-m3` + título y partes en cada fragmento; 45 preguntas |
+| Respuestas correctas, conjunto de prueba | **87–92 %** | `llama3.1`, 52 preguntas de documentos no usados para ajustar; dos corridas de la misma configuración dieron 92 % y 87 % |
+| Abstención correcta ante preguntas sin respuesta | **8 de 8** | en las dos corridas de `llama3.1` |
+| Respuesta «verificada» a una pregunta sin respuesta | **0** | en todas las configuraciones de prueba |
+| Fuga de fragmentos a otro usuario | **0** | en todas las corridas |
+| Latencia de una respuesta | **~19 a 25 s** (mediana) | sin GPU; con 12 hilos y la memoria sin presión |
 
-Son pocas preguntas (ver el documento): sirven para detectar regresiones, no para prometer una tasa de acierto.
+**Lo que estos números no dicen:** son documentos sintéticos más dos normas públicas, con 52 preguntas por configuración (el intervalo de confianza es de ±9 puntos) y una sola corrida por configuración. Sirven para comparar configuraciones y detectar regresiones, no para prometer una tasa de acierto con documentos reales. Hay fallos concretos documentados (por ejemplo, preguntas por paráfrasis entre muchos contratos parecidos: 40–80 %).
 
 ## Instalación
 
-Requisitos: Node.js 20+, Docker Desktop, [Ollama](https://ollama.com). Equipo de referencia: 16 GB de RAM, sin GPU (una respuesta tarda 15 a 60 s).
+Requisitos: Node.js 22+, Docker Desktop, [Ollama](https://ollama.com). Equipo de referencia: 16 GB de RAM, sin GPU (una respuesta tarda unos 20 a 30 s).
 
 ```bash
 git clone <este repositorio> && cd legal-ai
@@ -42,7 +46,7 @@ cp .env.example .env            # Windows: copy .env.example .env
 # Editá .env y definí JWT_SECRET (el comando para generarlo está en .env.example)
 
 ollama pull llama3.1
-ollama pull nomic-embed-text
+ollama pull bge-m3
 
 docker compose up postgres qdrant -d
 npm install
@@ -55,13 +59,19 @@ npm run dev:api                 # terminal 1
 npm run dev:web                 # terminal 2
 ```
 
-Web: <http://localhost:3000> · API: <http://localhost:3001/health/ready>
+Web: <http://localhost:3000> · Demostración sin Ollama: <http://localhost:3000/demo> · API: <http://localhost:3001/health/ready>
 
 Todo en contenedores (excepto Ollama, que usa tu CPU/GPU desde el host):
 
 ```bash
 docker compose up -d --build    # la API aplica las migraciones al arrancar
 ```
+
+### Perfiles
+
+`PROFILE=equilibrado` (por defecto) o `PROFILE=rapido` en `.env`. Un perfil fija el modelo de chat, los embeddings, el contexto y cuántos fragmentos se recuperan; **cualquier variable que definas en `.env` gana sobre el perfil**. `rapido` lee menos texto por pregunta y responde antes, pero pierde las preguntas que comparan varios documentos. Hay un tercer perfil que se probó y se descartó («mayor precisión»): no mejoró la exactitud. Detalle en `MODEL_BENCHMARK.md`.
+
+> Si venís de una versión anterior y tu `.env` ya tiene `CHAT_MODEL`, `EMBEDDING_MODEL` o `TOP_K`, se siguen respetando: tus documentos ya indexados no cambian. Para adoptar los valores del perfil, borrá esas líneas y reindexá desde la biblioteca.
 
 ### Primer uso
 
@@ -71,9 +81,7 @@ docker compose up -d --build    # la API aplica las migraciones al arrancar
 
 ### Windows, Linux y macOS
 
-- **Windows 11**: Docker Desktop con WSL2; `host.docker.internal` ya resuelve al host. Si `npm run doctor` dice que Docker no responde, abrí Docker Desktop.
-- **Linux**: el Compose agrega `host-gateway`; asegurate de que Ollama escuche en `0.0.0.0` si la API corre en contenedor (`OLLAMA_HOST=0.0.0.0`).
-- **macOS**: igual que Windows. En Apple Silicon Ollama usa la GPU integrada.
+Solo se ejecutó en **Windows 11 con Docker Desktop**. Linux y macOS: los comandos son los mismos, pero **no se probaron**. En Linux, el Compose agrega `host-gateway` y Ollama tiene que escuchar en `0.0.0.0` si la API corre en contenedor.
 
 ### Problemas frecuentes
 
@@ -84,56 +92,76 @@ docker compose up -d --build    # la API aplica las migraciones al arrancar
 | «Ollama no tiene el modelo…» | `ollama pull <modelo>` |
 | Documento `FALLÓ` con «OCR no disponible» | `npm run ocr:setup` |
 | Documento `FALLÓ` con otra dimensión de vectores | Cambiaste de modelo de embeddings: usá otra `QDRANT_COLLECTION` y reindexá |
-| Respuestas muy lentas | Normal sin GPU. Probá `CHAT_MODEL=llama3.2:3b`; cerrá otras aplicaciones; `OLLAMA_NUM_CTX` más bajo |
+| Respuestas muy lentas o el equipo se queda sin memoria | Cerrá aplicaciones (el modelo de 8B usa ~6 GB); probá `PROFILE=rapido`; con menos de 12 GB de RAM los modelos de 3B se probaron y **no sirven** con este diseño |
 | El documento muestra «Reindexar» | Se indexó con otro modelo o versión; usá Reindexar |
 
 ## Arquitectura y pipeline
 
 ```mermaid
 flowchart LR
-  PDF --> T[Texto por página + OCR] --> C[Chunking por cláusula] --> E[Embeddings]
+  PDF --> T[Texto por página + columnas + OCR] --> C[Chunking por cláusula + contexto del documento] --> E[Embeddings bge-m3]
   E --> Q[(Qdrant)]
   C --> P[(PostgreSQL)]
   Pregunta --> H[Búsqueda híbrida + RRF] --> X[Prompt delimitado] --> M[Ollama]
   Q --> H
   P --> H
-  M --> V[Verificación de citas] --> R[Respuesta + citas + avisos]
+  M --> V[Verificación de citas y de respaldo] --> R[Respuesta + citas + avisos]
+  R --> W[Visor: frase marcada sobre el PDF original]
 ```
 
-Detalle en [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md). Stack: Next.js 16, NestJS 11, Prisma 6, PostgreSQL 16, Qdrant 1.19, Ollama, pdfjs-dist 6, Tesseract.
+Detalle en [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md). Stack: Next.js 16, NestJS 11, Prisma 6, PostgreSQL 16, Qdrant 1.19, Ollama, pdf.js 6, Tesseract.
 
-## Privacidad
+## Privacidad y seguridad
 
-La inferencia, los embeddings y el OCR corren en tu máquina. La aplicación no hace pedidos de red a terceros durante el uso; las únicas descargas son las que iniciás vos (`npm install`, `ollama pull`, `npm run ocr:setup`, fuentes al compilar la web). Los puertos escuchan solo en `127.0.0.1`. Ver [`docs/security/SECURITY_REVIEW.md`](docs/security/SECURITY_REVIEW.md), incluidos los riesgos que quedan: no se declara «completamente privado».
+La inferencia, los embeddings y el OCR corren en tu máquina; la aplicación no hace pedidos de red a terceros durante el uso (las descargas las iniciás vos: `npm install`, `ollama pull`, `npm run ocr:setup`, fuentes al compilar). Los puertos escuchan solo en `127.0.0.1`. **No se afirma que sea «completamente privado»**: los datos están sin cifrar en el disco, no hay TLS, y la defensa contra instrucciones escondidas reduce el riesgo, no lo elimina. Ver [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) (modelo de amenazas, inventario de endpoints y diferencias entre uso local y despliegue público) y [`docs/security/SECURITY_REVIEW.md`](docs/security/SECURITY_REVIEW.md).
+
+## Backup
+
+```bash
+BACKUP_PASSPHRASE='una frase larga' npm run backup                       # cifrado AES-256-GCM
+BACKUP_PASSPHRASE='...' npm run restore -- backups/<archivo>.enc --isolated   # restaura en contenedores nuevos y verifica
+```
+
+Detalle y la prueba real de restauración en [`docs/operations/BACKUP_RESTORE.md`](docs/operations/BACKUP_RESTORE.md).
 
 ## Limitaciones conocidas
 
-- Una respuesta tarda 15 a 60 s sin GPU; un análisis, 1 a 3 min.
-- El modelo de 8B puede abstenerse de más o equivocarse de bloque; la verificación evita mostrar una cita falsa, no que falte una respuesta.
-- La defensa contra inyección es heurística, no una garantía.
-- Tablas y páginas a dos columnas pueden quedar aplanadas.
-- El resaltado está en el texto indexado; el PDF se muestra con el visor del navegador, sin marcar.
-- Sin normativa ni jurisprudencia: solo analiza los documentos que subís.
-- Backups y cifrado en reposo no están implementados.
-- La evaluación es chica (19 preguntas, 4 PDF sintéticos).
+- Una respuesta tarda ~20–30 s sin GPU; un análisis, 1 a 2 min.
+- La verificación impide mostrar una cita falsa, **no** que una cita real se use para una conclusión equivocada: por eso el visor existe. Ejemplo real: un modelo de 3B contestó «El locador es el garante» con una cita verdadera que no habla de garantes.
+- Si una respuesta cita un solo documento no se entera de que otro lo contradice (en la demostración, contrato frente a adenda).
+- La defensa contra inyección no es una garantía; una variante sin palabras gatillo desvió a una configuración en la evaluación.
+- Tablas: se leen fila por fila, sin estructura. Columnas: solo una zona de dos columnas por página.
+- OCR probado solo con imágenes generadas por computadora, no con escaneos reales.
+- Sin normativa ni jurisprudencia propias: solo analiza lo que se sube.
+- No probado en Linux/macOS ni con documentos de cientos de páginas; la CI no se ejecutó en GitHub (no se hizo `push`).
 
 ## Pruebas
 
 ```bash
 npm run lint && npm run typecheck
-npm test                          # 78 unitarias, IA simulada y vectores en memoria
-npm run test:e2e -w @legal-ai/api # 40 de integración contra PostgreSQL
-npm run test:e2e -w @legal-ai/web # 15 de navegador (Playwright)
-npm run eval:live -w @legal-ai/api -- mi-corrida   # evaluación real con Ollama (~10 min)
+npm test                          # unitarias: IA simulada y vectores en memoria
+npm run test:scripts              # scripts de backup, cifrado y escáner de secretos
+npm run db:test                   # base aparte para las pruebas (opcional)
+npm run test:e2e -w @legal-ai/api # integración contra PostgreSQL
+npm run test:e2e -w @legal-ai/web # navegador (Playwright): flujo, visor, sesión, demo, accesibilidad
+npm run security:scan             # secretos y archivos que no deben versionarse
 ```
+
+Las pruebas de integración y de navegador usan una IA **simulada**: prueban la plomería (páginas, avisos, persistencia, streaming), no la calidad de un modelo. La calidad se mide con Ollama real:
+
+```bash
+node scripts/bench.mjs --label mi-corrida --split dev --every 2 --profile equilibrado   # ~25 min
+```
+
+La CI (`.github/workflows/ci.yml`) corre todo lo anterior sin Ollama; la evaluación con Ollama real es un flujo manual aparte (`eval-ollama.yml`, runner propio).
 
 ## Documentación
 
-- `docs/audit/INITIAL_AUDIT.md`, `docs/audit/FINAL_AUDIT.md` — auditorías
-- `docs/architecture/ARCHITECTURE.md` — módulos, flujos y decisiones
-- `docs/security/SECURITY_REVIEW.md` — aislamiento, inyección, riesgos
-- `docs/evaluation/RAG_EVALUATION.md` — método y resultados reales
-- `docs/product/PRODUCT_RESEARCH.md` — referentes y diferenciación
-- `docs/ROADMAP.md` — próximos pasos
-- `docs/architecture.md`, `docs/decisions.md`, `docs/rag.md`, `docs/security.md`, `docs/ai.md`, `docs/evaluation.md` — notas previas, actualizadas
-- `docs/interview.md` — guión de 30–45 minutos para explicar el repo
+- [`docs/audit/INITIAL_AUDIT.md`](docs/audit/INITIAL_AUDIT.md), [`SECOND_AUDIT.md`](docs/audit/SECOND_AUDIT.md), [`FINAL_AUDIT.md`](docs/audit/FINAL_AUDIT.md) — auditorías
+- [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) — módulos, flujos y decisiones
+- [`docs/security/`](docs/security/) — `THREAT_MODEL.md` y `SECURITY_REVIEW.md`
+- [`docs/evaluation/`](docs/evaluation/) — `EXTENDED_RAG_EVALUATION.md`, `MODEL_BENCHMARK.md` (la anterior `RAG_EVALUATION.md` queda como historial)
+- [`docs/operations/BACKUP_RESTORE.md`](docs/operations/BACKUP_RESTORE.md)
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — próximos pasos
+- [`docs/interview.md`](docs/interview.md) — guion de 30–45 minutos para explicar el proyecto
+- `docs/architecture.md`, `docs/decisions.md`, `docs/rag.md`, `docs/security.md`, `docs/ai.md`, `docs/evaluation.md` — notas previas
