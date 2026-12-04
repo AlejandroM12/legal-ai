@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { REPO_URL } from "@/components/public-header";
 import { Message } from "@/components/workspace/message";
 import { Viewer, ViewerTarget } from "@/components/workspace/viewer";
 import { DemoData, DemoEntry } from "@/lib/demo";
 import { Citation, MessageRecord } from "@/lib/types";
 
 const noop = () => undefined;
+const demoOnly = process.env.NEXT_PUBLIC_DEMO_ONLY === "1";
 
 function asMessage(entry: DemoEntry): MessageRecord {
   return {
@@ -137,14 +139,27 @@ export function DemoApp() {
             <input id="demo-input" className="field" disabled placeholder="Desactivado en la demostración: no hay IA conectada" />
             <p className="muted mt-1 text-xs">
               Para escribir tus propias preguntas necesitás la aplicación instalada con Ollama.{" "}
-              <Link href="/register" className="underline">
-                Crear una cuenta local
-              </Link>
+              {demoOnly ? (
+                <a href={REPO_URL} className="underline" rel="noopener noreferrer">
+                  Ver el código y la instalación en GitHub
+                </a>
+              ) : (
+                <Link href="/register" className="underline">
+                  Crear una cuenta local
+                </Link>
+              )}
               .
             </p>
           </form>
         </section>
       </div>
+
+      <p className="muted mt-10 text-xs">
+        Proyecto de portfolio ·{" "}
+        <a href={REPO_URL} className="underline" rel="noopener noreferrer">
+          código en GitHub
+        </a>
+      </p>
 
       {viewer ? (
         <div className="demo-viewer">

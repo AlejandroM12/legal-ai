@@ -6,7 +6,20 @@ Análisis privado de documentos legales en español. Subís PDFs, se indexan en 
 
 ![Respuesta con su cita y la frase marcada sobre el PDF original](docs/screenshots/tour-10-cita-marcada-en-el-pdf.png)
 
-**¿Querés verlo sin instalar nada?** Abrí `/demo` (con `npm run dev:web`, sin base de datos ni Ollama): documentos ficticios y **respuestas reales pregrabadas**, rotuladas como tales. No ejecuta ninguna IA.
+## Qué problema resuelve
+
+Leer contratos, actas y normas para encontrar «qué dice exactamente esto y dónde» es lento, y una respuesta de un modelo de lenguaje sin fuente no se puede usar en un trabajo legal. LegalAI contesta preguntas sobre PDF propios y **muestra la frase textual con su página sobre el PDF original**, para que la persona la verifique en segundos. Si el documento no dice lo preguntado, se abstiene. Todo corre en la propia computadora (modelos locales), sin enviar los documentos a un servicio externo. Es un proyecto de portfolio: no es un producto terminado ni asesoramiento jurídico.
+
+## Demo pública
+
+> **Demostración sin instalar nada:** _(el enlace se agrega aquí al desplegarla)_. Son **respuestas reales pregrabadas** con documentos ficticios, rotuladas como tales: **no ejecuta ninguna IA**, no tiene cuenta ni carga de archivos y no depende de ningún servidor. Localmente: `npm run dev:web` y abrir `/demo`.
+
+| Respuesta con su cita | La frase marcada sobre el PDF original |
+| --- | --- |
+| ![Respuesta con cita verificada](docs/screenshots/tour-09-respuesta-con-cita.png) | ![Cita marcada en el PDF](docs/screenshots/tour-10-cita-marcada-en-el-pdf.png) |
+| ![Carga múltiple de documentos](docs/screenshots/tour-07-documentos-listos.png) | ![Herramientas de análisis](docs/screenshots/tour-15-analisis-resultado.png) |
+
+Más capturas (móvil, tema oscuro, errores, configuración) y dos videos del recorrido completo con Ollama real en [`docs/screenshots/`](docs/screenshots/).
 
 ## Qué hace (implementado y probado)
 
@@ -33,6 +46,8 @@ Medido con Ollama real en un Ryzen 5 5600G, 15 GB de RAM, **sin GPU**, sobre un 
 | Respuesta «verificada» a una pregunta sin respuesta | **0** | en todas las configuraciones de prueba |
 | Fuga de fragmentos a otro usuario | **0** | en todas las corridas |
 | Latencia de una respuesta | **~19 a 25 s** (mediana) | sin GPU; con 12 hilos y la memoria sin presión |
+
+**Tamaño de las muestras:** recuperación, 45 preguntas sobre 29 documentos; respuestas, **52 preguntas por configuración** (de 104 reservadas para la medición, 1 de cada 2), de documentos que no se usaron para ajustar; 65 preguntas de ajuste (se usaron 22 a 33 por corrida). Una sola corrida por configuración.
 
 **Lo que estos números no dicen:** son documentos sintéticos más dos normas públicas, con 52 preguntas por configuración (el intervalo de confianza es de ±9 puntos) y una sola corrida por configuración. Sirven para comparar configuraciones y detectar regresiones, no para prometer una tasa de acierto con documentos reales. Hay fallos concretos documentados (por ejemplo, preguntas por paráfrasis entre muchos contratos parecidos: 40–80 %).
 

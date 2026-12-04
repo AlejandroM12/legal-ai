@@ -52,34 +52,19 @@ Verificado con un navegador real, con la **API y Qdrant detenidos**: carga, abre
 ## Desplegar solo la demo: Vercel (recomendado)
 
 - **Costo:** el plan Hobby es gratuito (uso personal, no comercial); no se cobra nada salvo que pases a un plan pago. Cloudflare Pages exigiría adaptar Next 16 (OpenNext/Workers): más frágil, y no se probó.
-- **Riesgo a resolver antes:** el proyecto web también contiene las pantallas privadas (`/login`, `/register`, `/workspace`, `/documents`, `/settings`). Sin API quedan inertes, pero **con `NEXT_PUBLIC_API_URL` sin definir apuntan a `http://localhost:3001`**: el navegador de un visitante mandaría su email y contraseña a *su propio* `localhost`. Hay que definir la variable y redirigir esas rutas.
+- **Riesgo resuelto en la configuración:** el proyecto web también contiene las pantallas privadas; sin API apuntarían a `http://localhost:3001` (el navegador de un visitante mandaría su email y contraseña a *su propio* localhost). En el modo demostración quedan inaccesibles (redirección del lado del servidor) y la política de contenido no permite conectarse a ningún otro origen. Las pantallas siguen existiendo como código en el bundle (sin secretos).
 - No hay endpoints privados expuestos: la API no se despliega.
 
-### Pasos exactos (cuando lo autorices)
+### Pasos exactos (la configuración ya está en el repositorio)
 
-1. Subí el repositorio a GitHub (sección siguiente).
+`apps/web/vercel.json` fija el comando de build `NEXT_PUBLIC_DEMO_ONLY=1 npm run build`; no hay variables de entorno que cargar a mano. En ese modo `next.config.ts` redirige la raíz y **toda ruta que no sea `/demo` y sus archivos públicos** a `/demo` (verificado con `curl` sobre un build real: `/login`, `/register`, `/workspace`, `/documents`, `/settings`, `/dashboard`, `/auth/*`, `/api/*`, `/health`, `/ask` y rutas inexistentes devuelven 307 a `/demo`), la política de contenido solo permite `'self'` y la cabecera no muestra enlaces a login ni registro.
+
+1. Subir el repositorio a GitHub.
 2. En Vercel: *Add New → Project →* importar `AlejandroM12/legal-ai`.
-3. **Root Directory:** `apps/web` (dejá activado «Include source files outside of the Root Directory»). Framework: Next.js. Node: 22.x.
-4. **Environment Variables:** `NEXT_PUBLIC_API_URL` = `https://api.invalid` (un dominio que no resuelve; evita que se use `localhost`).
-5. Creá `apps/web/vercel.json` antes de desplegar (configuración, no código de la app):
-
-```json
-{
-  "redirects": [
-    { "source": "/login", "destination": "/demo", "permanent": false },
-    { "source": "/register", "destination": "/demo", "permanent": false },
-    { "source": "/workspace", "destination": "/demo", "permanent": false },
-    { "source": "/documents", "destination": "/demo", "permanent": false },
-    { "source": "/documents/:id", "destination": "/demo", "permanent": false },
-    { "source": "/dashboard", "destination": "/demo", "permanent": false },
-    { "source": "/settings", "destination": "/demo", "permanent": false }
-  ]
-}
-```
-
-6. *Deploy.* El build corre `prebuild` (copia pdf.js a `public/pdfjs`) y descarga las fuentes de Google en la compilación (hace falta red, como en tu equipo).
-7. Probar en la URL pública: `/demo` abre y marca una cita; `/login` redirige a `/demo`; en DevTools → Red, sin peticiones a otro origen.
-8. Cosmético pendiente (no se tocó): en la demo pública, «Crear cuenta» e «Iniciar sesión» redirigen a la propia demo.
+3. **Root Directory:** `apps/web` (dejar activado «Include source files outside of the Root Directory», porque el instalador necesita el `package-lock.json` de la raíz). Framework: Next.js (se detecta). Node: 22.x (lo fija `engines`).
+4. *Deploy.* El build copia pdf.js a `public/pdfjs` y descarga las fuentes de Google (necesita red, como en cualquier build).
+5. Probar en la URL pública: `/` abre la demo; `/login` redirige a `/demo`; en DevTools → Red, sin peticiones a otro origen.
+6. Opcional: en *Settings → Environment Variables* definir `NEXT_PUBLIC_SITE_URL` con la URL final para que las vistas previas (Open Graph) usen la dirección correcta; si no, se usa la de producción de Vercel.
 
 ## Primer push a GitHub (instrucciones; no ejecutadas)
 

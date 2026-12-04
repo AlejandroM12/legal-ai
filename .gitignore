@@ -29,3 +29,4 @@ backups/
 
 # HTML descargado de argentina.gob.ar: solo se versiona el texto extraído (.txt)
 apps/api/eval/corpus/public-src/*.html
+.next-demo

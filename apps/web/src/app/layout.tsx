@@ -22,8 +22,19 @@ export const metadata: Metadata = {
     description: "Preguntas sobre tus PDF legales con citas textuales verificadas. Todo corre en tu computadora.",
     type: "website",
     locale: "es_AR",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "LegalAI: respuesta con su cita marcada sobre el PDF original" }],
   },
-  robots: { index: false, follow: false },
+  twitter: {
+    card: "summary_large_image",
+    title: "LegalAI — análisis documental privado",
+    images: ["/og.png"],
+  },
+  // La demostración pública sí se puede indexar; una instalación local, no.
+  robots: process.env.NEXT_PUBLIC_DEMO_ONLY === "1" ? { index: true, follow: true } : { index: false, follow: false },
+  // URL absoluta para las vistas previas: la del sitio o, en Vercel, la de producción.
+  ...(process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL) }
+    : {}),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
