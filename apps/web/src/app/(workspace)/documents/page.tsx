@@ -94,7 +94,7 @@ export default function DocumentsPage() {
   }
 
   return (
-    <main className="scroll flex-1">
+    <main className="scroll flex-1" tabIndex={0}>
       <div className="mx-auto max-w-5xl px-4 py-6">
         <h1 className="text-3xl">Documentos</h1>
         <p className="muted mt-1 max-w-2xl">Tu biblioteca. Los PDF y sus datos derivados viven solo en esta computadora; eliminar un documento borra también sus vectores y fragmentos.</p>

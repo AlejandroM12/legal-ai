@@ -40,7 +40,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="scroll flex-1">
+    <main className="scroll flex-1" tabIndex={0}>
       <div className="mx-auto max-w-3xl px-4 py-6">
         <h1 className="text-3xl">Configuración y diagnóstico</h1>
         <p className="muted mt-1">Estado de los servicios locales y de los modelos de Ollama.</p>

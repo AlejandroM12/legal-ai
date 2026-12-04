@@ -109,7 +109,10 @@ jobs:
       - name: La imagen de la API no debe contener datos ni secretos
         run: |
           # (los datos de idioma del OCR sí van: son públicos y se instalan al construir)
-          docker run --rm --entrypoint sh "$(docker compose images -q api | head -1)" -c '
+          # "docker compose images" solo lista contenedores creados; se busca la imagen construida.
+          IMG="$(docker images --format '{{.ID}} {{.Repository}}' | awk '/-api$/ {print $1; exit}')"
+          test -n "$IMG" || { echo "No encuentro la imagen de la API"; docker images; exit 1; }
+          docker run --rm --entrypoint sh "$IMG" -c '
             found=$(find /app -path "*/node_modules" -prune -o \( -name ".env" -o -name ".env.*" -o -name "*.dump" -o -name "*.snapshot" -o -name "*.pdf" -o -name "*.tar.gz*" \) -print)
             if [ -n "$found" ]; then echo "Archivos que no deberían estar en la imagen:"; echo "$found"; exit 1; fi
             ls /app/apps/api/storage 2>/dev/null | grep -q . && { echo "La carpeta storage no está vacía"; exit 1; }
