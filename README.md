@@ -69,7 +69,7 @@ docker compose up -d --build    # la API aplica las migraciones al arrancar
 
 ### Perfiles
 
-`PROFILE=equilibrado` (por defecto) o `PROFILE=rapido` en `.env`. Un perfil fija el modelo de chat, los embeddings, el contexto y cuántos fragmentos se recuperan; **cualquier variable que definas en `.env` gana sobre el perfil**. `rapido` lee menos texto por pregunta y responde antes, pero pierde las preguntas que comparan varios documentos. Hay un tercer perfil que se probó y se descartó («mayor precisión»): no mejoró la exactitud. Detalle en `MODEL_BENCHMARK.md`.
+`PROFILE=equilibrado` (por defecto) o `PROFILE=rapido` en `.env`. Un perfil fija el modelo de chat, los embeddings, el contexto y cuántos fragmentos se recuperan; **cualquier variable que definas en `.env` gana sobre el perfil**. `rapido` (experimental) lee menos texto por pregunta; en la medición no redujo la latencia con documentos cortos ni cambió la exactitud. Hay un tercer perfil que se probó y se descartó («mayor precisión»): no mejoró la exactitud. Detalle en `MODEL_BENCHMARK.md`.
 
 > Si venís de una versión anterior y tu `.env` ya tiene `CHAT_MODEL`, `EMBEDDING_MODEL` o `TOP_K`, se siguen respetando: tus documentos ya indexados no cambian. Para adoptar los valores del perfil, borrá esas líneas y reindexá desde la biblioteca.
 
@@ -126,6 +126,8 @@ Detalle y la prueba real de restauración en [`docs/operations/BACKUP_RESTORE.md
 
 ## Limitaciones conocidas
 
+Los riesgos pendientes más importantes (respuestas atribuidas al documento equivocado, contradicciones entre documentos e instrucciones escondidas) están en [`docs/security/KNOWN_RISKS.md`](docs/security/KNOWN_RISKS.md).
+
 - Una respuesta tarda ~20–30 s sin GPU; un análisis, 1 a 2 min.
 - La verificación impide mostrar una cita falsa, **no** que una cita real se use para una conclusión equivocada: por eso el visor existe. Ejemplo real: un modelo de 3B contestó «El locador es el garante» con una cita verdadera que no habla de garantes.
 - Si una respuesta cita un solo documento no se entera de que otro lo contradice (en la demostración, contrato frente a adenda).
@@ -162,6 +164,8 @@ La CI (`.github/workflows/ci.yml`) corre todo lo anterior sin Ollama; la evaluac
 - [`docs/security/`](docs/security/) — `THREAT_MODEL.md` y `SECURITY_REVIEW.md`
 - [`docs/evaluation/`](docs/evaluation/) — `EXTENDED_RAG_EVALUATION.md`, `MODEL_BENCHMARK.md` (la anterior `RAG_EVALUATION.md` queda como historial)
 - [`docs/operations/BACKUP_RESTORE.md`](docs/operations/BACKUP_RESTORE.md)
+- [`docs/security/KNOWN_RISKS.md`](docs/security/KNOWN_RISKS.md) — **riesgos pendientes**: atribución documental, contradicciones, inyección
+- [`docs/PUBLISH_READINESS.md`](docs/PUBLISH_READINESS.md) — preparación para publicar y desplegar la demo
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — próximos pasos
 - [`docs/interview.md`](docs/interview.md) — guion de 30–45 minutos para explicar el proyecto
 - `docs/architecture.md`, `docs/decisions.md`, `docs/rag.md`, `docs/security.md`, `docs/ai.md`, `docs/evaluation.md` — notas previas
