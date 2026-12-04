@@ -37,6 +37,8 @@ jobs:
       - run: npm run db:generate
       - run: npm run lint
       - run: npm run typecheck
+      # Datos de idioma del OCR (~3 MB): la prueba del parser lee un escaneo.
+      - run: npm run ocr:setup
       - run: npm test
       - run: npm run test:scripts
       - run: npm run build
