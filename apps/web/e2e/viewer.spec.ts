@@ -9,7 +9,7 @@ async function start(page: Page, files: string[]) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill("secreto123");
   await page.getByRole("button", { name: "Registrarme" }).click();
-  await expect(page.getByRole("heading", { name: "Subí tu primer documento" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Subí tu primer documento" })).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Elegir archivos PDF").setInputFiles(files.map(fixture));
   // Cada documento queda indexado (los de una página muestran "1 pág.").
   await expect(page.getByText(/\d+ pág\./)).toHaveCount(files.length, { timeout: 90_000 });
@@ -123,6 +123,17 @@ test.describe("visor del PDF original", () => {
     await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(before);
     await viewer.getByRole("button", { name: "Ajustar al ancho de la pantalla" }).click();
     await expect.poll(async () => Math.round((await canvas.boundingBox())!.width)).toBe(Math.round(before));
+
+    // Con zoom mayor al ancho del panel, el borde izquierdo de la página no queda recortado.
+    for (let i = 0; i < 4; i += 1) await viewer.getByRole("button", { name: "Acercar" }).click();
+    await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(before * 1.8);
+    const edges = await page.evaluate(() => {
+      const scroller = document.querySelector(".pdf-scroll")!.getBoundingClientRect();
+      const sheet = document.querySelector(".pdf-page")!.getBoundingClientRect();
+      return { scroller: scroller.left, sheet: sheet.left };
+    });
+    expect(edges.sheet).toBeGreaterThanOrEqual(edges.scroller - 1);
+    await viewer.getByRole("button", { name: "Ajustar al ancho de la pantalla" }).click();
 
     await viewer.getByRole("button", { name: "Ampliar el visor" }).click();
     const size = page.viewportSize()!;

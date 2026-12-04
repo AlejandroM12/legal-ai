@@ -233,7 +233,7 @@ export function Workspace() {
         controller.signal,
       );
     } catch (caught) {
-      if ((caught as Error).name === "AbortError") patchPending({ pending: false, failed: "Generación cancelada.", content: "" });
+      if ((caught as Error).name === "AbortError") patchPending({ pending: false, cancelled: true, failed: "Detuviste la respuesta. Podés reintentarla cuando quieras.", content: "" });
       else patchPending({ pending: false, failed: (caught as Error).message, content: "" });
     } finally {
       setBusy(false);

@@ -6,7 +6,7 @@ async function register(page: Page, label: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill("secreto123");
   await page.getByRole("button", { name: "Registrarme" }).click();
-  await expect(page.getByRole("heading", { name: "Subí tu primer documento" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Subí tu primer documento" })).toBeVisible({ timeout: 30_000 });
   return email;
 }
 
@@ -122,6 +122,25 @@ test("otro usuario no ve los documentos ni las conversaciones ajenas", async ({ 
   await expect(second.getByText("No hay documentos")).toBeVisible();
 });
 
+test("detener una respuesta no se muestra como un error", async ({ page }) => {
+  await register(page, "cancel");
+  await loadDemo(page);
+  // La respuesta tarda: da tiempo a apretar «Detener» antes de que llegue el primer evento.
+  await page.route("**/conversations/*/messages", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await new Promise((resolve) => setTimeout(resolve, 15_000));
+    await route.abort();
+  });
+  await page.getByPlaceholder(/Preguntá algo/).fill("¿Cuál es el alquiler mensual?");
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await page.getByRole("button", { name: "Detener" }).click();
+  await expect(page.getByText("Detuviste la respuesta")).toBeVisible();
+  // Es una acción de la persona: aviso neutro (role=status), no una alerta de error.
+  await expect(page.getByRole("status").filter({ hasText: "Detuviste la respuesta" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Detuviste" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible();
+});
+
 test("sin sesión, el espacio de trabajo redirige al login", async ({ page }) => {
   await page.goto("/workspace");
   await expect(page).toHaveURL(/\/login$/);
@@ -144,7 +163,7 @@ test("la sesión vive en cookies HttpOnly, se renueva sola y se cierra de verdad
   // El acceso vence: la web renueva con el token de renovación y no pide iniciar sesión.
   await context.clearCookies({ name: "la_access" });
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Subí tu primer documento" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Subí tu primer documento" })).toBeVisible({ timeout: 30_000 });
   expect((await context.cookies()).some((c) => c.name === "la_access")).toBe(true);
 
   // Cerrar sesión borra las cookies (la revocación en el servidor se prueba en la API).

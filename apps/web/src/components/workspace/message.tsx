@@ -56,9 +56,15 @@ export function Message({ message, isLast, busy, activeChunk, onOpenCitation, on
   if (message.failed) {
     return (
       <div className="msg msg-assistant">
-        <p className="notice notice-danger" role="alert">
-          {message.failed}
-        </p>
+        {message.cancelled ? (
+          <p className="notice" role="status">
+            {message.failed}
+          </p>
+        ) : (
+          <p className="notice notice-danger" role="alert">
+            {message.failed}
+          </p>
+        )}
         {isLast && !busy ? (
           <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={onRegenerate}>
             <Icon name="refresh" size={13} /> Reintentar

@@ -60,6 +60,8 @@ export interface MessageRecord {
   pending?: boolean;
   stage?: "retrieving" | "generating";
   failed?: string;
+  /** La persona detuvo la respuesta: no es un error. */
+  cancelled?: boolean;
 }
 
 export interface PageRecord {

@@ -626,7 +626,11 @@ mark {
 
 .pdf-page-wrap {
   display: flex;
-  justify-content: center;
+}
+
+/* margin auto (y no justify-content: center): con zoom mayor al panel, el centrado recortaría el borde izquierdo. */
+.pdf-page {
+  margin-inline: auto;
 }
 
 .pdf-page {

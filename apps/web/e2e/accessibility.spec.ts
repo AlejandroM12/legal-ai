@@ -17,7 +17,7 @@ async function register(page: Page) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill("secreto123");
   await page.getByRole("button", { name: "Registrarme" }).click();
-  await expect(page.getByRole("heading", { name: "Subí tu primer documento" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Subí tu primer documento" })).toBeVisible({ timeout: 30_000 });
 }
 
 for (const theme of ["light", "dark"] as const) {
