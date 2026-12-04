@@ -8,7 +8,6 @@
 //     abstención, inyección, latencia total y tiempo hasta el primer token
 //   - recursos: RAM máxima del proceso de Ollama muestreada durante la corrida
 // Todo lo que se informa sale de la corrida; no se estima nada.
-import { execFileSync } from 'child_process';
 import { freemem, totalmem } from 'os';
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
@@ -19,6 +18,8 @@ interface Args {
   split: 'dev' | 'test' | 'all';
   label: string;
   skipChat: boolean;
+  /** Mide también las herramientas de análisis (lentas: cada una llama varias veces al modelo). */
+  analysis: boolean;
   /** Cada N-ésima pregunta, para corridas más cortas y repartidas por tipo. */
   every: number;
   ks: number[];
@@ -36,6 +37,7 @@ function parseArgs(): Args {
     split: get('split', 'dev') as Args['split'],
     label: get('label', 'corrida') as string,
     skipChat: raw.includes('--skip-chat'),
+    analysis: raw.includes('--analysis'),
     every: Number(get('every', '1')),
     ks: (get('ks', '1,3,5,8') as string).split(',').map(Number),
     config: process.env.EVAL_CONFIG ?? '{}',
@@ -57,9 +59,23 @@ async function http<T>(path: string, init: RequestInit = {}, token?: string): Pr
   const headers = new Headers(init.headers);
   if (token) headers.set('authorization', `Bearer ${token}`);
   if (typeof init.body === 'string') headers.set('content-type', 'application/json');
-  const response = await fetch(`${args.api}${path}`, { ...init, headers, signal: AbortSignal.timeout(15 * 60_000) });
-  if (!response.ok) throw new Error(`${path} -> ${response.status} ${await response.text()}`);
-  return (await response.json()) as T;
+  // Con la memoria del equipo al límite, PostgreSQL o la red local fallan un instante: se reintenta
+  // en vez de perder una corrida de una hora. Un 4xx no se reintenta (es un error de verdad).
+  let failure = '';
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    try {
+      const response = await fetch(`${args.api}${path}`, { ...init, headers, signal: AbortSignal.timeout(15 * 60_000) });
+      if (response.ok) return (await response.json()) as T;
+      failure = `${path} -> ${response.status} ${await response.text()}`;
+      if (response.status < 500) throw new Error(failure);
+    } catch (error) {
+      if ((error as Error).message.startsWith(path)) throw error;
+      failure = `${path} -> ${(error as Error).message}`;
+    }
+    console.warn(`  reintento ${attempt}/4: ${failure.slice(0, 160)}`);
+    await new Promise((resolve) => setTimeout(resolve, 4000 * attempt));
+  }
+  throw new Error(failure);
 }
 
 async function register(prefix: string) {
@@ -84,16 +100,14 @@ async function upload(token: string, file: string) {
   }
 }
 
-// RAM del proceso de Ollama (Windows). En otros sistemas queda en null.
-function ollamaBytes(): number | null {
-  if (process.platform !== 'win32') return null;
+// Memoria que Ollama tiene en uso para los modelos cargados (chat + embeddings), según su propia
+// API. El conjunto de trabajo del proceso no sirve: los pesos están mapeados en memoria.
+async function ollamaLoadedBytes(): Promise<number | null> {
+  const base = (process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434').replace(/\/$/, '');
   try {
-    const out = execFileSync(
-      'powershell',
-      ['-NoProfile', '-Command', "(Get-Process | Where-Object { $_.ProcessName -like 'ollama*' } | Measure-Object WorkingSet64 -Sum).Sum"],
-      { encoding: 'utf8', timeout: 8000 },
-    ).trim();
-    return out ? Number(out) : null;
+    const response = await fetch(`${base}/api/ps`, { signal: AbortSignal.timeout(3000) });
+    const { models } = (await response.json()) as { models?: { size: number }[] };
+    return (models ?? []).reduce((sum, model) => sum + model.size, 0);
   } catch {
     return null;
   }
@@ -186,9 +200,10 @@ async function main() {
   console.log(`Indexados ${ids.size} documentos en ${Math.round((Date.now() - overall) / 1000)} s`);
 
   const ramSamples: number[] = [];
+  const usedSamples: number[] = [];
   const sampler = setInterval(() => {
-    const bytes = ollamaBytes();
-    if (bytes) ramSamples.push(bytes);
+    void ollamaLoadedBytes().then((bytes) => bytes && ramSamples.push(bytes));
+    usedSamples.push(totalmem() - freemem());
   }, 4000);
 
   const subset = selected.filter((_, index) => index % args.every === 0);
@@ -256,6 +271,51 @@ async function main() {
       if (n % 10 === 0) console.log(`  ${n}/${subset.length}`);
     }
   }
+  // 2b. Herramientas de análisis: tiempo y puntos con cita verificada.
+  const analysis: Record<string, unknown> = {};
+  if (args.analysis && !args.skipChat) {
+    // Un contrato de locación con su adenda: el de desarrollo (a) o el de prueba (c).
+    const letter = ['a', 'c'].find((l) => ids.has(`locacion-vivienda-${l}.pdf`) && ids.has(`adenda-locacion-${l}.pdf`));
+    const lease = `locacion-vivienda-${letter}.pdf`;
+    const addendum = `adenda-locacion-${letter}.pdf`;
+    const checks = letter
+      ? [
+          { tool: 'dates', files: [lease], expect: [] as string[] },
+          { tool: 'compare', files: [lease, addendum], expect: [] as string[] },
+        ]
+      : [];
+    const rentOf = (file: string) => all.find((q) => q.docs[0] === file && q.question === '¿Cuál es el alquiler mensual?')?.any?.[0];
+    for (const check of checks) {
+      if (check.tool === 'dates') {
+        // La fecha de vencimiento del contrato tiene que aparecer en alguna cita.
+        const due = all.find((q) => q.docs[0] === lease && q.question === '¿Cuándo vence el contrato?')?.any?.[0];
+        check.expect = due ? [due] : [];
+      }
+      if (check.tool === 'compare') {
+        const old = rentOf(lease);
+        const next = all.find((q) => q.docs[0] === addendum && q.any)?.any?.[0];
+        check.expect = [old, next].filter((v): v is string => Boolean(v));
+      }
+      const started = Date.now();
+      try {
+        const result = await http<{ items: { citations: { quote: string }[] }[]; dropped: number }>(
+          '/analysis',
+          { method: 'POST', body: JSON.stringify({ tool: check.tool, documentIds: check.files.map((file) => ids.get(file)) }) },
+          token,
+        );
+        const quotes = result.items.flatMap((item) => item.citations.map((c) => norm(c.quote)));
+        analysis[check.tool] = {
+          seconds: Math.round((Date.now() - started) / 100) / 10,
+          items: result.items.length,
+          droppedUnverified: result.dropped,
+          everyItemCited: result.items.every((item) => item.citations.length > 0),
+          expectedFiguresFound: check.expect.length ? `${check.expect.filter((f) => quotes.some((q) => q.includes(norm(f)))).length}/${check.expect.length}` : null,
+        };
+      } catch (error) {
+        analysis[check.tool] = { error: (error as Error).message, seconds: Math.round((Date.now() - started) / 100) / 10 };
+      }
+    }
+  }
   clearInterval(sampler);
 
   // 3. Aislamiento entre usuarios.
@@ -316,7 +376,9 @@ async function main() {
           latencyS: { median: (percentile(latencies, 50) ?? 0) / 1000, p90: (percentile(latencies, 90) ?? 0) / 1000, max: Math.max(0, ...latencies) / 1000, mean: (mean(latencies) ?? 0) / 1000 },
           firstTokenS: { median: (percentile(firsts, 50) ?? 0) / 1000, p90: (percentile(firsts, 90) ?? 0) / 1000 },
           ollamaPeakRamGb: ramSamples.length ? +(Math.max(...ramSamples) / 1024 ** 3).toFixed(2) : null,
+          systemPeakUsedRamGb: usedSamples.length ? +(Math.max(...usedSamples) / 1024 ** 3).toFixed(1) : null,
         },
+    analysis: Object.keys(analysis).length ? analysis : null,
     isolation: { leakedHitsToOtherUser: leaked },
   };
   mkdirSync(join(corpus, 'results'), { recursive: true });

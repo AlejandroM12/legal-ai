@@ -8,7 +8,7 @@
 //
 // Requiere la base legal_ai_eval (ver docs/evaluation/MODEL_BENCHMARK.md).
 import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs, readEnv, root } from "./lib/ops.mjs";
@@ -27,9 +27,10 @@ const { flags } = parseArgs(rest);
 const label = flags.label ?? "corrida";
 const port = Number(flags.port ?? 3031);
 const base = readEnv();
-const chatModel = envOverrides.CHAT_MODEL ?? "llama3.1";
-const embeddingModel = envOverrides.EMBEDDING_MODEL ?? "nomic-embed-text";
-const dims = envOverrides.EMBEDDING_DIMENSIONS ?? (embeddingModel.includes("bge-m3") ? "1024" : "768");
+const profileSettings = flags.profile ? (JSON.parse(readFileSync(join(root, "apps", "api", "src", "common", "profile-presets.json"), "utf8"))[flags.profile]?.settings ?? {}) : {};
+const chatModel = envOverrides.CHAT_MODEL ?? profileSettings.CHAT_MODEL ?? "llama3.1";
+const embeddingModel = envOverrides.EMBEDDING_MODEL ?? profileSettings.EMBEDDING_MODEL ?? "nomic-embed-text";
+const dims = envOverrides.EMBEDDING_DIMENSIONS ?? profileSettings.EMBEDDING_DIMENSIONS ?? (embeddingModel.includes("bge-m3") ? "1024" : "768");
 const ollama = (base.OLLAMA_BASE_URL ?? "http://localhost:11434").replace(/\/$/, "");
 
 const env = {
@@ -47,6 +48,15 @@ const env = {
   WEB_ORIGIN: "http://localhost:3000",
   ...envOverrides,
 };
+// --profile <nombre>: prueba el perfil de punta a punta. El .env del equipo no debe taparlo, así
+// que se descartan las variables que el perfil define (salvo las pasadas con --env).
+if (flags.profile) {
+  const profiles = JSON.parse(readFileSync(join(root, "apps", "api", "src", "common", "profile-presets.json"), "utf8"));
+  const wanted = profiles[flags.profile];
+  if (!wanted) throw new Error(`Perfil desconocido: ${flags.profile}`);
+  for (const key of Object.keys(wanted.settings)) if (!(key in envOverrides)) delete env[key];
+  env.PROFILE = flags.profile;
+}
 const storage = mkdtempSync(join(tmpdir(), "legal-ai-bench-"));
 env.STORAGE_DIR = storage;
 
@@ -63,7 +73,7 @@ async function coldStart() {
   await new Promise((done) => setTimeout(done, 2000));
   const timed = async () => {
     const started = Date.now();
-    await post("/api/generate", { model: chatModel, prompt: "Respondé solo: ok", stream: false, options: { num_predict: 4, num_ctx: Number(env.OLLAMA_NUM_CTX ?? 6144) }, keep_alive: env.OLLAMA_KEEP_ALIVE ?? "10m" });
+    await post("/api/generate", { model: chatModel, prompt: "Respondé solo: ok", stream: false, options: { num_predict: 4, num_ctx: Number(env.OLLAMA_NUM_CTX ?? profileSettings.OLLAMA_NUM_CTX ?? 6144) }, keep_alive: env.OLLAMA_KEEP_ALIVE ?? "10m" });
     return Date.now() - started;
   };
   const cold = await timed();
@@ -76,7 +86,19 @@ let log = "";
 server.stdout.on("data", (chunk) => (log += chunk));
 server.stderr.on("data", (chunk) => (log += chunk));
 
+function unloadAll() {
+  // Cada corrida deja la memoria libre para la siguiente: la RAM de este equipo es el límite.
+  for (const model of [chatModel, embeddingModel]) {
+    try {
+      execFileSync("ollama", ["stop", model], { stdio: "ignore", shell: process.platform === "win32" });
+    } catch {
+      /* no estaba cargado */
+    }
+  }
+}
+
 async function stop() {
+  unloadAll();
   try {
     execFileSync("taskkill", ["/F", "/T", "/PID", String(server.pid)], { stdio: "ignore" });
   } catch {
@@ -95,12 +117,13 @@ try {
   if (!ready) throw new Error(`La API no arrancó. Últimas líneas:\n${log.split("\n").slice(-15).join("\n")}`);
 
   const warmup = flags["skip-chat"] ? {} : await coldStart();
-  console.log(`Config ${label}: chat=${chatModel} embeddings=${embeddingModel} (${dims}d) num_ctx=${env.OLLAMA_NUM_CTX ?? "6144"} top_k=${env.TOP_K ?? "6"} chunk=${env.CHUNK_SIZE ?? "def"}`);
+  console.log(`Config ${label}: chat=${chatModel} embeddings=${embeddingModel} (${dims}d) num_ctx=${env.OLLAMA_NUM_CTX ?? profileSettings.OLLAMA_NUM_CTX ?? "6144"} top_k=${env.TOP_K ?? profileSettings.TOP_K ?? "6"} chunk=${env.CHUNK_SIZE ?? "def"}`);
   console.log(`  arranque en frío: ${warmup.coldStartMs ?? "-"} ms, segunda llamada: ${warmup.warmFirstCallMs ?? "-"} ms`);
 
-  const config = JSON.stringify({ chatModel, embeddingModel, dims, ...Object.fromEntries(Object.entries(envOverrides).filter(([k]) => !["CHAT_MODEL", "EMBEDDING_MODEL"].includes(k))), ...warmup });
+  const config = JSON.stringify({ profile: flags.profile ?? null, chatModel, embeddingModel, dims, ...Object.fromEntries(Object.entries(envOverrides).filter(([k]) => !["CHAT_MODEL", "EMBEDDING_MODEL"].includes(k))), ...warmup });
   const args = ["run", "eval:corpus-run", "-w", "@legal-ai/api", "--", "--label", label, "--api", `http://localhost:${port}`, "--split", flags.split ?? "dev", "--every", String(flags.every ?? 1)];
   if (flags["skip-chat"]) args.push("--skip-chat");
+  if (flags.analysis) args.push("--analysis");
   if (flags.ks) args.push("--ks", String(flags.ks));
   const runner = spawn("npm", args, { cwd: root, stdio: "inherit", shell: process.platform === "win32", env: { ...process.env, EVAL_CONFIG: config } });
   const code = await new Promise((done) => runner.on("close", done));

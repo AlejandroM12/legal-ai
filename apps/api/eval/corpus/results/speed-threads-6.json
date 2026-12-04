@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-04T04:46:55.372Z",
+  "runs": 3,
+  "rows": [
+    {
+      "model": "llama3.1",
+      "numCtx": 6144,
+      "evidenceChars": 6000,
+      "threads": 6,
+      "coldLoadS": 21.5,
+      "promptTokens": 1631,
+      "ttftS": 38.5,
+      "prefillTps": 43,
+      "decodeTps": 5,
+      "totalS": 58.5,
+      "modelRamGb": 5.58,
+      "systemUsedGb": 14.8
+    }
+  ]
+}

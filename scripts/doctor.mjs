@@ -53,7 +53,7 @@ console.log("LegalAI: comprobación de requisitos\n");
 
 console.log("Herramientas");
 const major = Number(process.versions.node.split(".")[0]);
-major >= 20 ? ok(`Node.js ${process.versions.node}`) : fail(`Node.js ${process.versions.node} (se necesita 20 o superior)`, "https://nodejs.org");
+major >= 22 ? ok(`Node.js ${process.versions.node}`) : fail(`Node.js ${process.versions.node} (se necesita 22 o superior)`, "https://nodejs.org");
 const npm = run("npm", ["--version"]);
 npm ? ok(`npm ${npm}`) : fail("npm");
 const docker = run("docker", ["--version"]);
@@ -84,7 +84,12 @@ if (!tags?.ok) {
   const { models = [] } = await tags.json();
   const names = models.map((model) => model.name);
   ok(`Ollama responde (${names.length} modelo(s))`);
-  for (const wanted of [env?.CHAT_MODEL ?? "llama3.1", env?.EMBEDDING_MODEL ?? "nomic-embed-text"]) {
+  // Perfil: sus valores se aplican a lo que el .env no define (ver apps/api/src/common/profile-presets.json).
+  const presets = JSON.parse(readFileSync(join(root, "apps", "api", "src", "common", "profile-presets.json"), "utf8"));
+  const profileName = presets[env?.PROFILE ?? process.env.PROFILE] ? (env?.PROFILE ?? process.env.PROFILE) : "equilibrado";
+  const preset = presets[profileName].settings;
+  ok(`perfil «${presets[profileName].label}»${presets[profileName].experimental ? " (experimental)" : ""}`);
+  for (const wanted of [env?.CHAT_MODEL ?? preset.CHAT_MODEL, env?.EMBEDDING_MODEL ?? preset.EMBEDDING_MODEL]) {
     const present = names.some((name) => name === wanted || name === `${wanted}:latest`);
     present ? ok(`modelo ${wanted}`) : fail(`modelo ${wanted}`, `ollama pull ${wanted}`);
   }
