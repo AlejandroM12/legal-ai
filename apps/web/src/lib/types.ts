@@ -95,6 +95,7 @@ export interface AnalysisResult {
 export interface SystemStatus {
   database: boolean;
   vectorStore: boolean;
+  profile: { name: string; label: string; description: string };
   ollama: {
     reachable: boolean;
     version: string | null;

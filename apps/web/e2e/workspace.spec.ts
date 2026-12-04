@@ -197,7 +197,7 @@ test.describe("pantalla de teléfono", () => {
 test("las pantallas públicas no desbordan en un teléfono", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
   const page = await context.newPage();
-  for (const path of ["/", "/login", "/register"]) {
+  for (const path of ["/", "/login", "/register", "/demo"]) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }

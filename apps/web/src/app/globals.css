@@ -675,3 +675,18 @@ mark {
   max-width: none;
   border-left: none;
 }
+
+/* Modo demostración: el visor es una capa a la derecha, sobre el contenido. */
+.demo-viewer {
+  position: fixed;
+  inset: 4.5rem 0 0 auto;
+  z-index: 40;
+  display: flex;
+  width: min(44rem, 100%);
+}
+
+.demo-viewer .viewer {
+  display: flex;
+  width: 100%;
+  box-shadow: -8px 0 24px rgb(0 0 0 / 0.18);
+}

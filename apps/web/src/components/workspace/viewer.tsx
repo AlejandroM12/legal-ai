@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { PdfView } from "@/components/workspace/pdf-view";
 import { api } from "@/lib/api";
+import { PdfSource } from "@/lib/pdf";
 import { Citation, PageRecord } from "@/lib/types";
 
 export interface ViewerTarget {
@@ -22,10 +23,12 @@ interface ViewerProps {
   onTab: (tab: ViewerTab) => void;
   onPage: (page: number) => void;
   onClose: () => void;
+  /** Modo demostración: el PDF sale de un archivo estático y no hay texto indexado ni API. */
+  source?: PdfSource;
 }
 
 /** Visor del PDF original y del texto indexado de la página, con la cita marcada. */
-export function Viewer({ target, tab, onTab, onPage, onClose }: ViewerProps) {
+export function Viewer({ target, tab, onTab, onPage, onClose, source }: ViewerProps) {
   const [pageData, setPageData] = useState<{ key: string; page: PageRecord } | null>(null);
   const [textError, setTextError] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -36,6 +39,7 @@ export function Viewer({ target, tab, onTab, onPage, onClose }: ViewerProps) {
   const onPageCount = useCallback((count: number) => setCounted({ documentId, count }), [documentId]);
 
   useEffect(() => {
+    if (source) return;
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga la página pedida
     setTextError("");
@@ -45,7 +49,7 @@ export function Viewer({ target, tab, onTab, onPage, onClose }: ViewerProps) {
     return () => {
       cancelled = true;
     };
-  }, [documentId, page]);
+  }, [documentId, page, source]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -102,6 +106,7 @@ export function Viewer({ target, tab, onTab, onPage, onClose }: ViewerProps) {
           <span className="badge ml-auto">Página impresa {loaded.label}</span>
         ) : null}
       </div>
+      {source ? null : (
       <div className="tabs" role="tablist" aria-label="Vista">
         <button type="button" role="tab" className="tab" aria-selected={tab === "pdf"} onClick={() => onTab("pdf")}>
           PDF
@@ -110,9 +115,10 @@ export function Viewer({ target, tab, onTab, onPage, onClose }: ViewerProps) {
           Texto indexado
         </button>
       </div>
+      )}
       <div className="flex min-h-0 flex-1 flex-col">
-        {tab === "pdf" ? (
-          <PdfView documentId={documentId} page={page} onPage={onPage} onPageCount={onPageCount} quote={quote?.quote ?? null} />
+        {tab === "pdf" || source ? (
+          <PdfView documentId={documentId} page={page} onPage={onPage} onPageCount={onPageCount} quote={quote?.quote ?? null} source={source} />
         ) : (
           <div className="scroll flex-1 p-4">
             {textError ? (

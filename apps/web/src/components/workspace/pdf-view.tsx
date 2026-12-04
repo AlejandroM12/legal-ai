@@ -4,7 +4,7 @@ import "pdfjs-dist/web/pdf_viewer.css";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import { OpenedPdf, openPdf, pageText } from "@/lib/pdf";
+import { OpenedPdf, PdfSource, openPdf, pageText } from "@/lib/pdf";
 import { TextRange, countInItems, locateInItems } from "@/lib/pdf-highlight";
 
 /** Resultado de ubicar la cita sobre el PDF original. */
@@ -17,6 +17,8 @@ interface PdfViewProps {
   onPageCount: (count: number) => void;
   /** Texto de la cita a marcar en la página actual, si corresponde. */
   quote: string | null;
+  /** De dónde salen los bytes del PDF; por defecto, la API (el modo demo usa un archivo estático). */
+  source?: PdfSource;
 }
 
 interface Hit {
@@ -31,7 +33,7 @@ const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
  * texto real. La cita se marca solo si se la encuentra en esa capa; si no, se
  * muestra la página sin marcar y se explica por qué.
  */
-export function PdfView({ documentId, page, onPage, onPageCount, quote }: PdfViewProps) {
+export function PdfView({ documentId, page, onPage, onPageCount, quote, source }: PdfViewProps) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState("");
   const [zoom, setZoom] = useState<number | "fit">("fit");
@@ -52,7 +54,7 @@ export function PdfView({ documentId, page, onPage, onPageCount, quote }: PdfVie
     setPdf(null);
     setHits(null);
     itemsCache.current.clear();
-    openPdf(documentId)
+    openPdf(documentId, source)
       .then((result) => {
         if (cancelled) return void result.close();
         opened = result;
@@ -64,7 +66,7 @@ export function PdfView({ documentId, page, onPage, onPageCount, quote }: PdfVie
       cancelled = true;
       void opened?.close();
     };
-  }, [documentId, onPageCount]);
+  }, [documentId, onPageCount, source]);
 
   useLayoutEffect(() => {
     const node = scroller.current;

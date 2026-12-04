@@ -118,6 +118,16 @@ export default function SettingsPage() {
               </ul>
             </section>
 
+            <section className="panel mt-5 p-4" aria-label="Perfil">
+              <h2 className="text-lg">Perfil de configuración</h2>
+              <p className="mt-1 text-sm">
+                <strong>{status.profile.label}</strong> — {status.profile.description}
+              </p>
+              <p className="muted mt-1 text-xs">
+                Se elige con <code>PROFILE=rapido|equilibrado|precision</code> en <code>.env</code>. Lo que definas a mano en <code>.env</code> tiene prioridad sobre el perfil.
+              </p>
+            </section>
+
             <section className="panel mt-5 p-4" aria-label="Recursos">
               <h2 className="text-lg">Este equipo</h2>
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">

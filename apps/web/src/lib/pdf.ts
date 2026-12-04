@@ -23,9 +23,12 @@ export interface OpenedPdf {
   close: () => Promise<void>;
 }
 
-/** Descarga el PDF original con la sesión del usuario y lo abre. */
-export async function openPdf(documentId: string): Promise<OpenedPdf> {
-  const [lib, data] = await Promise.all([loadPdfJs(), apiBytes(`/documents/${documentId}/file`)]);
+/** Fuente de los bytes del PDF: por defecto, la API con la sesión del usuario. */
+export type PdfSource = () => Promise<Uint8Array>;
+
+/** Descarga el PDF original (de la API o de la fuente indicada) y lo abre. */
+export async function openPdf(documentId: string, source?: PdfSource): Promise<OpenedPdf> {
+  const [lib, data] = await Promise.all([loadPdfJs(), (source ?? (() => apiBytes(`/documents/${documentId}/file`)))()]);
   const task: PDFDocumentLoadingTask = lib.getDocument({
     data,
     standardFontDataUrl: "/pdfjs/standard_fonts/",

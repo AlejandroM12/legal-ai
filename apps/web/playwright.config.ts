@@ -28,6 +28,8 @@ export default defineConfig({
         EMBEDDING_DIMENSIONS: "64",
         SIMILARITY_THRESHOLD: "0.15",
         JWT_SECRET: jwtSecret,
+        // Con DATABASE_URL_TEST las pruebas no escriben en la base de la app (npm run db:test).
+        ...(process.env.DATABASE_URL_TEST ? { DATABASE_URL: process.env.DATABASE_URL_TEST } : {}),
         NODE_ENV: "test",
         DISABLE_THROTTLE: "true",
       },

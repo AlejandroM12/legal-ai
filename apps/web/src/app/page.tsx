@@ -39,7 +39,13 @@ export default function Home() {
           <Link href="/login" className="btn btn-secondary">
             Iniciar sesión
           </Link>
+          <Link href="/demo" className="btn btn-ghost">
+            Ver una demostración sin instalar
+          </Link>
         </div>
+        <p className="muted mt-3 max-w-2xl text-sm">
+          La demostración usa documentos ficticios y respuestas pregrabadas con la app real: no ejecuta ninguna IA en tu navegador ni en un servidor.
+        </p>
 
         <ul className="mt-14 grid gap-px overflow-hidden rounded border border-[var(--line)] bg-[var(--line)] md:grid-cols-3">
           {points.map((point) => (

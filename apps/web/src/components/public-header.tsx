@@ -4,10 +4,13 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export function PublicHeader() {
   return (
-    <header className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
+    <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
       <Brand />
-      <nav className="flex items-center gap-1" aria-label="Cuenta">
+      <nav className="flex flex-wrap items-center gap-1" aria-label="Cuenta">
         <ThemeToggle />
+        <Link href="/demo" className="btn btn-ghost">
+          Demostración
+        </Link>
         <Link href="/login" className="btn btn-ghost">
           Iniciar sesión
         </Link>
